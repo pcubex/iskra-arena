@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#182840">
-  <meta name="description" content="Іскра Арена — яскрава українська PWA-гра. Вісім героїв, командні бої, джойстик прицілювання, щоденні квести та Іскрові скрині.">
+  <meta name="description" content="Іскра Арена — яскрава українська PWA-гра. Одинадцять героїв, командні бої, джойстик прицілювання, щоденні квести та Іскрові скрині.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Іскра Арена">
   <title>Іскра Арена · Шлях героїв</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3.2">
+  <link rel="manifest" href="./manifest.webmanifest?v=3.3">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=3.2">
+  <link rel="stylesheet" href="./style.css?v=3.3">
 </head>
 <body>
 <main>
@@ -37,9 +37,9 @@
       <!-- ВКЛАДКА 1: БІЙ (ГОЛОВНИЙ ЕКРАН) -->
       <div class="tab-panel" data-panel="play">
         <div class="season-banner">
-          <span>🌿 ОНОВЛЕННЯ 3.2</span>
-          <strong>Майстер Панді та Командний Бій</strong>
-          <p>Новий образ Панді, живі анімації бігу, джойстик точного прицілювання, союзник у бою та Іскрові скрині!</p>
+          <span>🌿 ОНОВЛЕННЯ 3.3</span>
+          <strong>Коала, Пігві та Мишка в грі!</strong>
+          <p>Троє нових пухнастих героїв з унікальними суперздібностями приєдналися до Іскра Арени!</p>
         </div>
         <div class="play-grid">
           <section class="hero-sheet" aria-labelledby="heroName">
@@ -80,7 +80,7 @@
         <div class="panel-grid">
           <section class="roster">
             <div class="section-eyebrow">✨ ОБЕРИ СВОЮ СИЛУ</div>
-            <h2>Герої <small>8 унікальних бійців</small></h2>
+            <h2>Герої <small>11 унікальних бійців</small></h2>
             <div id="heroes"></div>
           </section>
           <div class="hero-details-col">
@@ -200,13 +200,13 @@
 
   <p id="storageMsg" hidden>Збереження в цьому браузері недоступне. Прогрес діє до закриття гри.</p>
 </main>
-<script src="./data.js?v=3.2"></script>
-<script src="./art.js?v=3.2"></script>
-<script src="./game.js?v=3.2"></script>
+<script src="./data.js?v=3.3"></script>
+<script src="./art.js?v=3.3"></script>
+<script src="./game.js?v=3.3"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.2', { scope: './', updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.3', { scope: './', updateViaCache: 'none' }).then(reg => {
       reg.update();
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;

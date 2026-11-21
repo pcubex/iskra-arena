@@ -869,11 +869,11 @@ function fire(a, manualAngle = null) {
   a.recoil = 0.16;
   if (!a.i) sfx('shoot');
 
-  const count = (a.kind === 1 || a.kind === 3) ? 3 : (a.kind === 6 || a.kind === 7) ? 2 : 1;
-  const spread = a.kind === 1 ? .28 : a.kind === 6 ? .20 : a.kind === 7 ? .15 : .17;
-  const life = a.kind === 1 ? .62 : a.kind === 5 ? 1.0 : 1.14;
-  const speed = a.kind === 1 ? 390 : a.kind === 6 ? 420 : a.kind === 7 ? 410 : 360;
-  const dmg = a.kind === 4 ? 2 : a.kind === 1 ? .65 : a.kind === 3 ? .75 : a.kind === 6 ? .75 : a.kind === 7 ? .85 : 1;
+  const count = (a.kind === 1 || a.kind === 3) ? 3 : (a.kind === 6 || a.kind === 7 || a.kind === 10) ? 2 : 1;
+  const spread = a.kind === 1 ? .28 : a.kind === 6 ? .20 : a.kind === 7 ? .15 : a.kind === 10 ? .12 : .17;
+  const life = a.kind === 1 ? .62 : a.kind === 5 ? 1.0 : a.kind === 8 ? 0.96 : 1.14;
+  const speed = a.kind === 1 ? 390 : a.kind === 6 ? 420 : a.kind === 7 ? 410 : a.kind === 8 ? 350 : a.kind === 9 ? 440 : a.kind === 10 ? 450 : 360;
+  const dmg = a.kind === 4 ? 2 : a.kind === 1 ? .65 : a.kind === 3 ? .75 : a.kind === 6 ? .75 : a.kind === 7 ? .85 : a.kind === 8 ? 1.35 : a.kind === 9 ? 1.15 : a.kind === 10 ? .75 : 1;
 
   for (let n = 0; n < count; n++) {
     const angle = a.angle + (n - (count - 1) / 2) * spread;
@@ -881,8 +881,8 @@ function fire(a, manualAngle = null) {
       x: a.x, y: a.y, owner: a,
       dx: Math.cos(angle), dy: Math.sin(angle),
       t: life, damage: dmg, speed,
-      radius: a.kind === 5 ? 9 : a.kind === 4 ? 8 : 5,
-      slow: a.kind === 3 ? 1.3 : 0,
+      radius: a.kind === 5 ? 9 : a.kind === 4 ? 8 : a.kind === 8 ? 7 : a.kind === 9 ? 6 : 5,
+      slow: a.kind === 3 ? 1.3 : a.kind === 8 ? 0.7 : a.kind === 9 ? 0.95 : 0,
       color: heroes[a.kind].color
     });
   }
@@ -1037,6 +1037,64 @@ function cast(a, manualAngle = null) {
       a.hp = Math.min(a.max, a.hp + 1);
       floatText(a.x, a.y, '+1 ♥', '#9dffb0');
     }
+  } else if (a.kind === 8) {
+    // Коала: Сонна хвиля — широке відштовхування, сповільнення та лікування
+    for (const b of opponents(a)) {
+      if (dist(a, b) < 138) {
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        move(b, Math.cos(ang), Math.sin(ang), 240, 0.16);
+        b.slow = Math.max(b.slow, 3.0);
+        hit(b, 2, a);
+      }
+    }
+    const healAmt = charmed ? 3 : 2;
+    a.hp = Math.min(a.max, a.hp + healAmt);
+    floatText(a.x, a.y, '+' + healAmt + ' ♥ 💤', '#b8ffd6');
+    if (charmed) a.shield = Math.max(a.shield, 1.5);
+    rings.push({ x: a.x, y: a.y, r: 136, t: .42, color: '#9ec4b5' });
+    sparkle(a.x, a.y, '#c8ffdf', 20, 100);
+  } else if (a.kind === 9) {
+    // Пігві: Ковзання на животику — довгий крижаний слайд із заморозкою ворогів
+    a.shield = Math.max(a.shield, 0.42);
+    const struck = new Set();
+    for (let j = 0; j < 40; j++) {
+      const x = a.x + 4.2 * Math.cos(a.heading), y = a.y + 4.2 * Math.sin(a.heading);
+      if (blockedWall(x, y, 14)) break;
+      a.x = x; a.y = y;
+      if (j % 6 === 0) rings.push({ x, y, r: 18, t: .38, color: '#9ee6ff' });
+      for (const b of opponents(a)) {
+        if (!struck.has(b) && dist(a, b) < 34) {
+          b.slow = Math.max(b.slow, 2.6);
+          hit(b, 2, a);
+          struck.add(b);
+        }
+      }
+    }
+    sparkle(a.x, a.y, '#c2f2ff', 22, 105);
+    if (charmed) {
+      a.boost = Math.max(a.boost, 3);
+      a.ammo = Math.min(3, (a.ammo ?? 3) + 1);
+      floatText(a.x, a.y, '⚡ +1 Сніжка', '#9be6ff');
+    }
+  } else if (a.kind === 10) {
+    // Мишка: М'ятний вальс — вихор на 360° з іскор, прискорення та лікування
+    const petals = charmed ? 12 : 8;
+    for (let p = 0; p < petals; p++) {
+      const ang = (Math.PI * 2 * p) / petals;
+      shots.push({
+        x: a.x, y: a.y, owner: a,
+        dx: Math.cos(ang), dy: Math.sin(ang),
+        t: 0.72, damage: 1.5, speed: 410, radius: 6.5, slow: 0, color: '#7be6cc'
+      });
+    }
+    a.boost = Math.max(a.boost, 2.6);
+    for (const ally of units.filter(u => sameTeam(a, u) && !u.dead && dist(a, u) < 110)) {
+      ally.hp = Math.min(ally.max, ally.hp + 1.5);
+      floatText(ally.x, ally.y, '+1.5 ♥', '#9dffdf');
+    }
+    if (charmed) a.dome = Math.max(a.dome, 1.5);
+    rings.push({ x: a.x, y: a.y, r: 95, t: .4, color: '#7be6cc' });
+    sparkle(a.x, a.y, '#ffe0eb', 24, 110);
   } else {
     let tx = a.x + Math.cos(a.heading) * 175, ty = a.y + Math.sin(a.heading) * 175;
     if (typeof manualAngle !== 'number') {
@@ -1133,8 +1191,8 @@ function bot(a, dt) {
     const b = closest(a, seenOpponents(a));
     if (b && dist(a, b) < [230, 285, 340][profile.difficulty]) {
       fire(a);
-      if ((a.ally || profile.difficulty) && (!a.cool) && ((a.kind === 0 || a.kind === 7) ? dist(a, b) < 130 : a.kind === 1 ? visible(a, b) : a.kind === 2 ? dist(a, b) < 240 : dist(a, b) < 160)) {
-        if (a.kind === 0 || a.kind === 7) a.heading = Math.atan2(b.y - a.y, b.x - a.x);
+      if ((a.ally || profile.difficulty) && (!a.cool) && ((a.kind === 0 || a.kind === 7 || a.kind === 9) ? dist(a, b) < 155 : a.kind === 1 ? visible(a, b) : a.kind === 2 ? dist(a, b) < 240 : dist(a, b) < 160)) {
+        if (a.kind === 0 || a.kind === 7 || a.kind === 9) a.heading = Math.atan2(b.y - a.y, b.x - a.x);
         cast(a);
       }
     } else if (crates.length && profile.rule !== 5) {
@@ -1507,8 +1565,10 @@ function draw() {
         const tx = Math.max(40, Math.min(W - 40, a.x + Math.cos(ang) * 175));
         const ty = Math.max(40, Math.min(H - 40, a.y + Math.sin(ang) * 175));
         oval(ctx, tx, ty, 85, 85, '#c691ff38', '#ffe175');
+      } else if (a.kind === 8 || a.kind === 10) {
+        oval(ctx, a.x, a.y, a.kind === 8 ? 136 : 110, a.kind === 8 ? 136 : 110, '#7be6cc28', '#ffe169');
       } else {
-        const distJump = (a.kind === 0 || a.kind === 7) ? 140 : 120;
+        const distJump = a.kind === 9 ? 168 : (a.kind === 0 || a.kind === 7) ? 140 : 120;
         ctx.strokeStyle = '#ffe169'; ctx.lineWidth = 4; ctx.setLineDash([6, 6]);
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + Math.cos(ang) * distJump, a.y + Math.sin(ang) * distJump); ctx.stroke();
         ctx.setLineDash([]);
