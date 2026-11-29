@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Іскра Арена">
   <title>Іскра Арена · Шлях героїв</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3.4">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=3.4">
+  <link rel="manifest" href="./manifest.webmanifest?v=3.4.1">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=3.4.1">
+  <link rel="apple-touch-icon" href="./icon-192.png?v=3.4.1">
+  <link rel="stylesheet" href="./style.css?v=3.4.1">
 </head>
 <body>
 <main>
@@ -157,6 +157,92 @@
           </section>
         </div>
       </div>
+      <!-- ВКЛАДКА 5: ВСТАНОВЛЕННЯ НА IPHONE / IPAD -->
+      <div class="tab-panel" data-panel="install" hidden>
+        <section class="card-box install-card">
+          <div class="install-hero">
+            <img src="./icon-192.png?v=3.4.1" width="68" height="68" alt="Іконка Іскра Арени" class="install-app-icon">
+            <div>
+              <div class="section-eyebrow">📲 ДОДАТОК НА ЕКРАН ТЕЛЕФОНА</div>
+              <h2>Як встановити на iPhone або iPad</h2>
+              <p class="small-note">Зроби 4 прості кроки — і гра з’явиться на екрані як справжній додаток та працюватиме навіть без інтернету!</p>
+            </div>
+          </div>
+
+          <div id="iosInstallStatus" class="install-status" role="status">
+            ✨ Відкрий цю гру в браузері <strong>Safari</strong> та виконай кроки нижче.
+          </div>
+
+          <div class="install-steps">
+            <article class="install-step">
+              <div class="install-num">1</div>
+              <div class="install-icon" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="34" height="34">
+                  <circle cx="18" cy="18" r="15" fill="#2b8eff" stroke="#fff" stroke-width="2"/>
+                  <polygon points="24,10 19,20 12,26 16,16" fill="#ff5a5f"/>
+                  <polygon points="24,10 19,20 17,18" fill="#ffffff"/>
+                </svg>
+              </div>
+              <div>
+                <strong>Відкрий у синьому Safari</strong>
+                <p>Якщо ти відкрив гру з Telegram чи Chrome — натисни <b>«Відкрити в Safari»</b> або скопіюй посилання кнопкою нижче.</p>
+              </div>
+            </article>
+
+            <article class="install-step">
+              <div class="install-num">2</div>
+              <div class="install-icon" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="34" height="34">
+                  <rect x="8" y="13" width="20" height="17" rx="4" fill="none" stroke="#85d7ff" stroke-width="2.6"/>
+                  <path d="M18 5 V21 M12 11 L18 5 L24 11" fill="none" stroke="#ffe169" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div>
+                <strong>Натисни кнопку «Поділитися»</strong>
+                <p>Знайди знизу екрана (або зверху на iPad) значок <b>квадратика зі стрілкою вгору</b> й натисни на нього.</p>
+              </div>
+            </article>
+
+            <article class="install-step">
+              <div class="install-num">3</div>
+              <div class="install-icon" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="34" height="34">
+                  <rect x="6" y="6" width="24" height="24" rx="6" fill="none" stroke="#99edb2" stroke-width="2.6"/>
+                  <path d="M18 12 V24 M12 18 H24" stroke="#ffe169" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div>
+                <strong>Обери «На Початковий екран»</strong>
+                <p>Прогорни меню трохи вниз і натисни пункт зі значком <b>плюсика в квадраті</b> (<i>Add to Home Screen</i>).</p>
+              </div>
+            </article>
+
+            <article class="install-step">
+              <div class="install-num">4</div>
+              <div class="install-icon" aria-hidden="true">
+                <svg viewBox="0 0 36 36" width="34" height="34">
+                  <circle cx="18" cy="18" r="14" fill="#35c97a" stroke="#fff" stroke-width="2"/>
+                  <path d="M11 18.5 L16 23.5 L25 13.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div>
+                <strong>Натисни «Додати» у кутку!</strong>
+                <p>У правому верхньому куті натисни <b>«Додати»</b>. Готово — запускай «Іскра Арену» прямо з екрана на весь екран!</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="install-actions">
+            <button type="button" id="copyGameUrl">📋 Скопіювати посилання для Safari</button>
+            <small id="installCopyStatus" role="status"></small>
+          </div>
+
+          <div class="brush-tip install-tip">
+            <strong>💡 Порада про збереження та інтернет</strong>
+            <span>Після встановлення гра відкриватиметься без рамок браузера і працюватиме офлайн. Усі кубки, монети й герої автоматично зберігаються на телефоні!</span>
+          </div>
+        </section>
+      </div>
     </div>
 
     <nav class="tabbar" aria-label="Навігація лобі">
@@ -164,6 +250,7 @@
       <button type="button" class="tab-btn" data-tab="heroes" aria-selected="false"><span>✨</span><small>Бійці</small></button>
       <button type="button" class="tab-btn" data-tab="maps" aria-selected="false"><span>🗺️</span><small>Арени</small></button>
       <button type="button" class="tab-btn" data-tab="profile" aria-selected="false"><span>💾</span><small>Профіль</small></button>
+      <button type="button" class="tab-btn" data-tab="install" aria-selected="false"><span>📲</span><small>На iOS</small></button>
     </nav>
   </section>
 
@@ -209,13 +296,13 @@
 
   <p id="storageMsg" hidden>Збереження в цьому браузері недоступне. Прогрес діє до закриття гри.</p>
 </main>
-<script src="./data.js?v=3.4"></script>
-<script src="./art.js?v=3.4"></script>
-<script src="./game.js?v=3.4"></script>
+<script src="./data.js?v=3.4.1"></script>
+<script src="./art.js?v=3.4.1"></script>
+<script src="./game.js?v=3.4.1"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.4', { scope: './', updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.4.1', { scope: './', updateViaCache: 'none' }).then(reg => {
       reg.update();
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;

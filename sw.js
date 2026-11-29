@@ -1,6 +1,6 @@
 'use strict';
 const CACHE_PREFIX = 'iskra-arena-';
-const VERSION = 'iskra-arena-shliakh-heroiv-v3.4';
+const VERSION = 'iskra-arena-shliakh-heroiv-v3.4.1';
 const APP_ROOT = new URL('./', self.registration.scope);
 const FILES = [
   './',

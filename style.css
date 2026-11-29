@@ -229,8 +229,8 @@ label { color: #e8ecf3; font-size: 12.5px; font-weight: 800; letter-spacing: .01
   z-index: 20;
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
   padding: 8px 0 max(10px, env(safe-area-inset-bottom));
   border-top: 2px solid #4d80cf66;
   background: linear-gradient(180deg, #132d63eb, #0c1d45fa);
@@ -780,15 +780,18 @@ footer#help { flex: 0 0 auto; margin: 0; text-align: center; font-size: 11px; co
 
 @media (max-width: 440px) {
   #heroes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .topbar { gap: 6px; }
-  .identity { gap: 7px; }
-  .mark { width: 34px; height: 34px; font-size: 19px; border-radius: 11px; border-width: 2px; }
-  .identity strong { font-size: 14px; letter-spacing: .01em; -webkit-text-stroke: 1px #0d182b; }
+  .tabbar { gap: 5px; }
+  .tab-btn { padding: 6px 2px; border-radius: 12px; }
+  .tab-btn small { font-size: 9.5px; letter-spacing: 0; }
+  .topbar { gap: 4px; }
+  .identity { gap: 6px; }
+  .mark { width: 32px; height: 32px; font-size: 18px; border-radius: 10px; border-width: 2px; }
+  .identity strong { font-size: 12.5px; letter-spacing: 0; -webkit-text-stroke: 1px #0d182b; }
   .identity small { display: none; }
-  .topbar-right { gap: 5px; }
-  .chest-btn { height: 32px; padding: 0 7px; font-size: 11px; gap: 3px; border-radius: 10px; }
-  .icon-btn { width: 32px; height: 32px; font-size: 14px; border-radius: 10px; }
-  .career { font-size: 11px; padding: 4px 7px; border-radius: 10px; }
+  .topbar-right { gap: 4px; }
+  .chest-btn { height: 30px; padding: 0 6px; font-size: 10.5px; gap: 3px; border-radius: 9px; }
+  .icon-btn { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; }
+  .career { font-size: 10.5px; padding: 4px 6px; border-radius: 9px; }
   .road-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -964,3 +967,102 @@ footer#help { flex: 0 0 auto; margin: 0; text-align: center; font-size: 11px; co
 .chest-modal small { color: #fff2ae; font-weight: 800; letter-spacing: .08em; }
 .chest-modal h2 { margin: 4px 0 8px; }
 .chest-modal p { white-space: pre-line; margin-bottom: 14px; }
+
+/* ВКЛАДКА ВСТАНОВЛЕННЯ НА iOS */
+.install-card { display: grid; gap: 12px; }
+.install-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.install-hero h2 { margin: 2px 0 4px; }
+.install-app-icon {
+  flex: 0 0 auto;
+  width: 68px;
+  height: 68px;
+  border-radius: 16px;
+  border: 2.5px solid #0e192f;
+  box-shadow: 0 4px 0 #0c162e, 0 0 14px #5ac4ff44;
+}
+.install-status {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #5aa2e8;
+  background: #133163;
+  color: #e4f3ff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.install-status.installed {
+  border-color: #6effb8;
+  background: #17463e;
+  color: #d8ffea;
+}
+.install-status.warning {
+  border-color: #ffd270;
+  background: #4d391c;
+  color: #fff3cc;
+}
+.install-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.install-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 2.5px solid #0e192f;
+  background: linear-gradient(180deg, #275096 0%, #19366c 100%);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.22), 0 4px 0 #0b152a;
+  text-align: left;
+}
+.install-num {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  border: 2px solid #0e192f;
+  background: linear-gradient(180deg, #fff078, #f4a41c);
+  color: #291b06;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 2px 0 #0e192f;
+}
+.install-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #10254f;
+  border: 1.5px solid #4d78ba;
+}
+.install-step strong {
+  display: block;
+  color: #fff2b8;
+  font-size: 13.5px;
+  margin-bottom: 2px;
+}
+.install-step p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #dbeaff;
+}
+.install-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+#installCopyStatus { color: var(--mint); font-weight: 800; }
+@media (max-width: 720px) {
+  .install-steps { grid-template-columns: 1fr; }
+}

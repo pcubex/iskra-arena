@@ -2048,6 +2048,32 @@ document.querySelectorAll('[data-goto]').forEach(b => {
   b.addEventListener('click', () => { sfx('tap'); setTab(b.dataset.goto); });
 });
 
+function updateInstallGuide() {
+  const statusEl = $('iosInstallStatus');
+  if (!statusEl) return;
+  const isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  const isInApp = /CriOS|FxiOS|EdgiOS|OPiOS|Telegram|Instagram|FBAN|FBAV/i.test(navigator.userAgent || '');
+  statusEl.classList.remove('installed', 'warning');
+  if (isStandalone) {
+    statusEl.classList.add('installed');
+    statusEl.innerHTML = '🎉 <strong>Ура! Гра вже встановлена на екран</strong> і працює як окремий додаток навіть без інтернету!';
+  } else if (isInApp) {
+    statusEl.classList.add('warning');
+    statusEl.innerHTML = '⚠️ <strong>Схоже, гра відкрита не в Safari.</strong> Натисни кнопку «Відкрити в Safari» або скопіюй посилання нижче та встав у Safari!';
+  } else {
+    statusEl.innerHTML = '✨ Відкрий цю сторінку у <strong>Safari</strong> та виконай 4 прості кроки нижче.';
+  }
+}
+if ($('copyGameUrl')) {
+  $('copyGameUrl').onclick = async () => {
+    const url = location.origin + location.pathname;
+    if (navigator.clipboard) await navigator.clipboard.writeText(url).catch(() => {});
+    sfx('gem');
+    if ($('installCopyStatus')) $('installCopyStatus').textContent = 'Посилання скопійовано! Встав його в Safari.';
+  };
+}
+updateInstallGuide();
+
 setTab('play');
 lobby();
 function frame(now) {
