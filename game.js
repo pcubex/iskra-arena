@@ -196,7 +196,21 @@ function openSparkChest() {
   sfx('win');
   save();
   lobby();
-  alert(`🎁 Іскрова скриня #${profile.chestsOpened} відкрита!\n\n🪙 +${coinReward} монет\n✨ +${xpReward} XP для бійця «${heroes[xpHeroIdx].name}»!`);
+  const msg = `🪙 +${coinReward} монет\n✨ +${xpReward} XP для бійця «${heroes[xpHeroIdx].name}»!`;
+  if ($('chestModal') && $('chestSummary')) {
+    $('chestOverline').textContent = `🎁 ІСКРОВА СКРИНЯ #${profile.chestsOpened}`;
+    $('chestTitle').textContent = 'Нагорода відкрита!';
+    $('chestSummary').textContent = msg;
+    $('chestModal').hidden = false;
+  } else {
+    alert(`🎁 Іскрова скриня #${profile.chestsOpened} відкрита!\n\n${msg}`);
+  }
+}
+if ($('chestCloseBtn')) {
+  $('chestCloseBtn').onclick = () => {
+    sfx('tap');
+    if ($('chestModal')) $('chestModal').hidden = true;
+  };
 }
 
 function claimRoadRewards() {
@@ -249,9 +263,10 @@ function renderRoad() {
 
 let state = 'menu', units = [], gems = [], loot = [], shots = [], meteors = [], rings = [], floatTexts = [], crates = [], water = [], pads = [], flag, previewGem, left, spawnIn, lootIn, supply, blocks, background;
 let moveStick = [0, 0], pointer = null, held = false, last = performance.now();
-let firePointer = null, aimVec = null, superPointer = null, superAimVec = null;
+let firePointer = null, aimVec = null, fireShotThisPress = false, superPointer = null, superAimVec = null;
 let brush = [], temporaryBrush = [], particles = [];
-let gemCountdown = 0, countdownLeader = null, stormInset = 0, stormTick = 0;
+let gemCountdown = 0, countdownLeader = null, stormInset = 0, stormTick = 0, shake = 0;
+let lobbyJump = 0, lobbyJumpV = 0, lobbyEmote = '', lobbyEmoteT = 0, lobbyLandSquash = 0;
 const keys = new Set(), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 const blockedWall = (x, y, r) => x < r || x > W - r || y < r || y > H - r || blocks.some(([a, b, w, h]) => x > a - r && x < a + w + r && y > b - r && y < b + h + r);
@@ -360,6 +375,61 @@ function setTab(name) {
   if (panels) panels.scrollTop = 0;
 }
 
+function drawLobbyPortrait(dt = 0) {
+  const canvas = $('portrait');
+  if (!canvas) return;
+  const portrait = canvas.getContext('2d');
+  const k = profile.hero, h = heroes[k], r = profile.roster[k];
+  const nowSec = performance.now() * 0.001;
+  if (dt > 0) {
+    if (lobbyJump > 0 || lobbyJumpV !== 0) {
+      lobbyJump += lobbyJumpV * dt;
+      lobbyJumpV -= 1450 * dt;
+      if (lobbyJump <= 0) {
+        lobbyJump = 0;
+        lobbyJumpV = 0;
+        lobbyLandSquash = 0.18;
+      }
+    }
+    if (lobbyLandSquash > 0) lobbyLandSquash = Math.max(0, lobbyLandSquash - dt * 1.1);
+    if (lobbyEmoteT > 0) lobbyEmoteT = Math.max(0, lobbyEmoteT - dt);
+  }
+  portrait.clearRect(0, 0, 420, 380);
+  drawPodium(portrait, 210, 316, 126, 29, h.color, nowSec);
+  const sq = lobbyLandSquash > 0 ? Math.sin(lobbyLandSquash / 0.18 * Math.PI) * 0.14 : 0;
+  sprite(portrait, k, 210, 210, 6.2, r.wear, false, {
+    jumpY: lobbyJump / 6.2,
+    squashX: 1 + sq,
+    squashY: 1 - sq
+  });
+  if (lobbyEmoteT > 0 && lobbyEmote) {
+    const floatY = 54 - Math.min(18, lobbyJump * 0.35);
+    portrait.save();
+    portrait.globalAlpha = Math.min(1, lobbyEmoteT * 2.5);
+    box(portrait, 174, floatY - 24, 72, 46, 16, '#ffffffee', '#192536', 3.5);
+    poly(portrait, [[200, floatY + 21], [218, floatY + 21], [208, floatY + 34]], '#ffffffee', '#192536', 2.5);
+    portrait.font = '28px system-ui';
+    portrait.textAlign = 'center';
+    portrait.textBaseline = 'middle';
+    portrait.fillText(lobbyEmote, 210, floatY);
+    portrait.restore();
+  }
+}
+
+if ($('portrait')) {
+  const triggerPortraitReaction = () => {
+    if (state !== 'menu') return;
+    lobbyJumpV = 420;
+    lobbyEmote = emotesList[Math.floor(Math.random() * emotesList.length)];
+    lobbyEmoteT = 1.7;
+    sfx('jump');
+  };
+  $('portrait').onclick = triggerPortraitReaction;
+  $('portrait').onkeydown = e => {
+    if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); triggerPortraitReaction(); }
+  };
+}
+
 function lobby() {
   state = 'menu';
   document.body.classList.remove('playing');
@@ -380,9 +450,7 @@ function lobby() {
   $('role').textContent = roles[k];
   $('skillName').textContent = h.ability;
   $('lobby').style.setProperty('--hero-color', h.color);
-  const portrait = $('portrait').getContext('2d');
-  portrait.clearRect(0, 0, 420, 380);
-  sprite(portrait, k, 223, 209, 6.4, r.wear);
+  drawLobbyPortrait(0);
   $('mapInfo').textContent = m.hint + ' 🌿 У заростях тебе не бачать здалеку; стрільба тимчасово видає позицію.';
   if ($('activeMapLabel')) $('activeMapLabel').textContent = m.name;
 
@@ -474,7 +542,7 @@ function clearInput() {
   moveStick = [0, 0];
   pointer = null;
   held = false;
-  firePointer = null; aimVec = null;
+  firePointer = null; aimVec = null; fireShotThisPress = false;
   superPointer = null; superAimVec = null;
   if ($('stick')?.firstElementChild) $('stick').firstElementChild.style.transform = '';
   if ($('fire')) $('fire').style.transform = '';
@@ -504,6 +572,7 @@ function start() {
   countdownLeader = null;
   stormInset = 0;
   stormTick = 0;
+  shake = 0;
 
   const teamActive = isTeamBattle();
   const spawnList = teamActive
@@ -731,6 +800,22 @@ function move(a, dx, dy, speed, dt) {
   if (distMoved > 0.15) {
     a.moving = true;
     a.walkPhase = (a.walkPhase || 0) + distMoved * 0.24;
+    if (a.jumpTime <= 0 && !a.zombie) {
+      a.dustDist = (a.dustDist || 0) + distMoved;
+      if (a.dustDist >= 16) {
+        a.dustDist = 0;
+        particles.push({
+          x: a.x + (Math.random() - 0.5) * 10,
+          y: a.y + 15,
+          vx: (Math.random() - 0.5) * 18,
+          vy: -10 - Math.random() * 12,
+          t: 0.28,
+          color: 'rgba(247, 241, 225, 0.55)',
+          r: 3.2 + Math.random() * 2.2
+        });
+        if (particles.length > 260) particles.shift();
+      }
+    }
   }
 }
 
@@ -830,6 +915,7 @@ function damageCrate(cr, dmg, attacker) {
   if (idx >= 0) crates.splice(idx, 1);
   if (cr.kind === 'barrel') {
     sfx('boom');
+    shake = Math.max(shake, 8);
     rings.push({ x: cr.x, y: cr.y, r: 96, t: .4, color: '#ff8a47' });
     sparkle(cr.x, cr.y, '#ff7340', 22, 130);
     for (const u of units) {
@@ -841,8 +927,16 @@ function damageCrate(cr, dmg, attacker) {
   }
 }
 
+function shotSpec(kind) {
+  const count = (kind === 1 || kind === 3) ? 3 : (kind === 6 || kind === 7 || kind === 10) ? 2 : 1;
+  const spread = kind === 1 ? .28 : kind === 6 ? .20 : kind === 7 ? .15 : kind === 10 ? .12 : .17;
+  const life = kind === 1 ? .62 : kind === 5 ? 1.0 : kind === 8 ? 0.96 : 1.14;
+  const speed = kind === 1 ? 390 : kind === 6 ? 420 : kind === 7 ? 410 : kind === 8 ? 350 : kind === 9 ? 440 : kind === 10 ? 450 : 360;
+  return { count, spread, life, speed, range: speed * life };
+}
+
 function fire(a, manualAngle = null) {
-  if (a.cd > 0 || a.dead || a.eliminated || (a.ammo !== undefined && a.ammo < 1)) return;
+  if (a.cd > 0 || a.dead || a.eliminated || (a.ammo !== undefined && a.ammo < 1)) return false;
   const maxRange = a.kind === 1 ? 260 : a.kind === 5 ? 360 : 418;
   const targets = seenOpponents(a).filter(b => dist(a, b) <= maxRange);
   let enemy = a.i && profile.rule === 1 && profile.difficulty && targets.includes(flag.carrier) ? flag.carrier : closest(a, targets);
@@ -851,7 +945,7 @@ function fire(a, manualAngle = null) {
     if (nearCrate) enemy = nearCrate;
   }
 
-  if (a.i && (!enemy || dist(a, enemy) > maxRange)) return;
+  if (a.i && (!enemy || dist(a, enemy) > maxRange)) return false;
 
   if (typeof manualAngle === 'number') {
     a.angle = manualAngle;
@@ -869,10 +963,7 @@ function fire(a, manualAngle = null) {
   a.recoil = 0.16;
   if (!a.i) sfx('shoot');
 
-  const count = (a.kind === 1 || a.kind === 3) ? 3 : (a.kind === 6 || a.kind === 7 || a.kind === 10) ? 2 : 1;
-  const spread = a.kind === 1 ? .28 : a.kind === 6 ? .20 : a.kind === 7 ? .15 : a.kind === 10 ? .12 : .17;
-  const life = a.kind === 1 ? .62 : a.kind === 5 ? 1.0 : a.kind === 8 ? 0.96 : 1.14;
-  const speed = a.kind === 1 ? 390 : a.kind === 6 ? 420 : a.kind === 7 ? 410 : a.kind === 8 ? 350 : a.kind === 9 ? 440 : a.kind === 10 ? 450 : 360;
+  const { count, spread, life, speed } = shotSpec(a.kind);
   const dmg = a.kind === 4 ? 2 : a.kind === 1 ? .65 : a.kind === 3 ? .75 : a.kind === 6 ? .75 : a.kind === 7 ? .85 : a.kind === 8 ? 1.35 : a.kind === 9 ? 1.15 : a.kind === 10 ? .75 : 1;
 
   for (let n = 0; n < count; n++) {
@@ -889,6 +980,7 @@ function fire(a, manualAngle = null) {
   a.reveal = a.kind === 6 ? .95 : 1.35;
   sparkle(a.x + Math.cos(a.angle) * 20, a.y + Math.sin(a.angle) * 20, heroes[a.kind].color, 3, 25);
   a.cd = a.i ? [1.28, .9, .72][profile.difficulty] : heroes[a.kind].rate;
+  return true;
 }
 
 function hit(b, n, attacker) {
@@ -918,7 +1010,7 @@ function hit(b, n, attacker) {
   if (b.hp > 0) return;
   b.dead = 2.2; b.dome = 0; b.way = null;
   rings.push({ x: b.x, y: b.y, r: 32, t: .4, color: '#ffe7a1' });
-  if (!b.zombie) sfx('ko');
+  if (!b.zombie) { sfx('ko'); shake = Math.max(shake, 4.5); }
   if (b.zombie) { kills++; gems.push({ x: b.x, y: b.y }); return; }
   if (attacker && sameTeam(attacker, units[0]) && b !== attacker) eliminations++;
 
@@ -962,10 +1054,11 @@ function collect(a) {
 
 function cast(a, manualAngle = null) {
   if (state !== 'play' || a.dead || a.eliminated || a.cool > 0) return;
+  if (a.kind === 2 && typeof manualAngle !== 'number' && !closest(a, seenOpponents(a))) return;
   const h = heroes[a.kind], charmed = !a.i && profile.roster[a.kind].charm;
   if (typeof manualAngle === 'number') a.heading = manualAngle;
   a.recoil = 0.22;
-  if (!a.i) sfx('super');
+  if (!a.i) { sfx('super'); shake = Math.max(shake, a.kind === 4 || a.kind === 8 ? 6 : 3.5); }
 
   if (a.kind === 0) {
     a.shield = Math.max(a.shield, 0.35);
@@ -1204,6 +1297,7 @@ function bot(a, dt) {
 
 function update(dt) {
   left -= dt; spawnIn -= dt; lootIn -= dt;
+  shake = Math.max(0, shake - dt * 24);
   comboClock = Math.max(0, comboClock - dt);
   if (comboClock === 0) combo = 0;
   supply.wait -= dt;
@@ -1301,7 +1395,9 @@ function update(dt) {
       if (dx || dy) a.heading = Math.atan2(dy, dx);
       if (aimVec && Math.hypot(aimVec[0], aimVec[1]) > 0.25) a.heading = Math.atan2(aimVec[1], aimVec[0]);
       move(a, dx, dy, heroes[a.kind].speed * (a.boost ? 1.3 : 1) * (a.slow > .01 ? .65 : 1), dt);
-      if ((held && (!aimVec || Math.hypot(aimVec[0], aimVec[1]) < 0.25)) || keys.has('Space')) fire(a);
+      if ((held && (!aimVec || Math.hypot(aimVec[0], aimVec[1]) < 0.25)) || keys.has('Space')) {
+        if (fire(a) && held) fireShotThisPress = true;
+      }
     }
 
     if (profile.rule === 1) {
@@ -1396,6 +1492,7 @@ function update(dt) {
   for (const m of meteors) {
     m.t -= dt;
     if (m.t <= 0) {
+      shake = Math.max(shake, 6.5);
       opponents(m.owner).filter(b => dist(m, b) <= m.r).forEach(b => hit(b, m.power, m.owner));
       crates.filter(cr => dist(m, cr) <= m.r).forEach(cr => damageCrate(cr, m.power, m.owner));
       rings.push({ ...m, color: '#ffd2ff', t: .4 });
@@ -1405,6 +1502,9 @@ function update(dt) {
 
   for (const s of shots) {
     s.t -= dt;
+    if (!s.trail) s.trail = [];
+    s.trail.push({ x: s.x, y: s.y });
+    if (s.trail.length > 6) s.trail.shift();
     s.x += s.dx * (s.speed || 360) * dt;
     s.y += s.dy * (s.speed || 360) * dt;
     if (blockedWall(s.x, s.y, 4)) s.t = 0;
@@ -1467,15 +1567,83 @@ function hud() {
   $('super').disabled = Boolean(a.cool > 0.05 || a.dead || a.eliminated);
 }
 
+function drawUnit(b, a) {
+  const jumpScale = b.jumpTime > 0 ? 1.18 : .88;
+  // Золоте кільце зарядженого Суперудару під ногами героя
+  if (!b.zombie && b.cool <= 0.05) {
+    const pulse = 22 + Math.sin(left * 7) * 1.4;
+    ctx.save();
+    oval(ctx, b.x, b.y + 15, pulse + 2, 8.5, 'rgba(255, 215, 70, 0.28)');
+    ctx.strokeStyle = '#ffe45e';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(b.x, b.y + 15, pulse, 7.6, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const ang = left * 3.2 + (Math.PI * 2 * i) / 3;
+      star(ctx, b.x + Math.cos(ang) * pulse, b.y + 15 + Math.sin(ang) * 7.6, 3.2, '#fff5a8');
+    }
+    ctx.restore();
+  }
+  // Кольорове кільце команди під ногами (Сині — ти і союзник, Червоні — суперники)
+  if (!b.zombie) {
+    const ringCol = b === a ? '#73fde155' : sameTeam(a, b) ? '#52b8ff55' : '#ff6b6b45';
+    const strokeCol = b === a ? '#73fde1' : sameTeam(a, b) ? '#63c5ff' : '#ff7b7b';
+    oval(ctx, b.x, b.y + 15, 19, 6.5, ringCol, strokeCol, 2);
+  }
+  if (b.boost) oval(ctx, b.x, b.y + 12, 21, 6, '#80f9ff');
+  if (b.slow > 0) oval(ctx, b.x, b.y + 16, 23, 5, '#b1edff');
+  if (b.zombie) {
+    if (b.windup > 0) oval(ctx, b.x, b.y, 26, 14, '#ff714963');
+    zombieSprite(ctx, b);
+  } else {
+    sprite(ctx, b.kind, b.x, b.y - (b.jumpTime > 0 ? 12 : 0), jumpScale, b.i ? 0 : profile.roster[b.kind].wear, Math.cos(b.heading) < 0, {
+      moving: b.moving, phase: b.walkPhase, recoil: b.recoil, hurt: b.hurtFlash
+    });
+  }
+  box(ctx, b.x - 16, b.y - 31, 32, 5, 2, '#192536');
+  const hpColor = b === a ? '#73fde1' : sameTeam(a, b) ? '#63c5ff' : '#ff927e';
+  box(ctx, b.x - 15, b.y - 30, Math.max(0, 30 * b.hp / b.max), 3, 1, hpColor);
+  if (!b.i) {
+    for (let slot = 0; slot < 3; slot++) {
+      const fill = Math.max(0, Math.min(1, (b.ammo ?? 3) - slot));
+      box(ctx, b.x - 15 + slot * 10.5, b.y - 24, 9, 2.5, 1, '#1d2b3a');
+      if (fill > 0) box(ctx, b.x - 15 + slot * 10.5, b.y - 24, 9 * fill, 2.5, 1, fill === 1 ? '#ffb84d' : '#ffe299');
+    }
+    poly(ctx, [[b.x - 5, b.y - 40], [b.x + 5, b.y - 40], [b.x, b.y - 35]], '#fffacc', '#192536', 1.6);
+  } else if (b.ally) {
+    ctx.fillStyle = '#8cd6ff'; ctx.font = '900 9.5px "SupercellHeadline", "SupercellText", system-ui'; ctx.textAlign = 'center';
+    ctx.fillText('СОЮЗНИК', b.x, b.y - 35);
+  }
+  if (b.cubes > 0) {
+    ctx.fillStyle = '#7affb2'; ctx.font = '900 10px "SupercellHeadline", "SupercellText", system-ui'; ctx.textAlign = 'left';
+    ctx.fillText('⚡' + b.cubes, b.x + 18, b.y - 26);
+  }
+  if (b.emoteTimer > 0 && b.emote) {
+    box(ctx, b.x - 14, b.y - 62, 28, 22, 8, '#ffffffeb', '#192536', 1.8);
+    ctx.font = '15px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(b.emote, b.x, b.y - 46);
+  }
+  if (b.dome || b.shield > 0) {
+    const r = b.dome ? 36 : 25;
+    oval(ctx, b.x, b.y, r, r, b.dome ? '#ffd66532' : '#affff318');
+    ctx.strokeStyle = b.dome ? '#ffda75' : '#aafff3'; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+
 function draw() {
   const width = world.clientWidth, height = world.clientHeight;
   if (!width || !height) return;
   const ratio = Math.min(2, window.devicePixelRatio || 1), pw = Math.round(width * ratio), ph = Math.round(height * ratio);
   if (world.width !== pw || world.height !== ph) { world.width = pw; world.height = ph; }
   const s = Math.max(width / W, height / H), vw = width / s, vh = height / s, a = units[0];
-  const camX = Math.max(0, Math.min(W - vw, a.x - vw / 2)), camY = Math.max(0, Math.min(H - vh, a.y - vh / 2));
+  const sx = shake > 0.1 ? (Math.random() * 2 - 1) * shake : 0;
+  const sy = shake > 0.1 ? (Math.random() * 2 - 1) * shake : 0;
+  const camX = Math.max(0, Math.min(W - vw, a.x - vw / 2)) + sx;
+  const camY = Math.max(0, Math.min(H - vh, a.y - vh / 2)) + sy;
   ctx.setTransform(s * ratio, 0, 0, s * ratio, -camX * s * ratio, -camY * s * ratio);
   ctx.drawImage(background, 0, 0);
+  drawWaterAnim(ctx, water, profile.map, left);
   drawJumpPads(ctx, pads, left);
   if (profile.rule === 5) {
     const active = units.filter(u => !u.dead && !u.eliminated && dist(u, {x:460,y:270}) < 98);
@@ -1490,10 +1658,11 @@ function draw() {
     star(ctx, 460, 270, 12, '#ffe89d');
     ctx.restore();
   }
-  drawBrush(ctx, brush, 0, profile.map);
-  drawBrush(ctx, temporaryBrush, 0, 5);
 
-  for (const cr of crates) drawCrate(ctx, cr);
+  // Тіні стін і кущів на землі перед Y-sorting
+  for (const bl of blocks) drawBlockShadow(ctx, bl);
+  for (const p of brush) drawBrushShadow(ctx, p, profile.map);
+  for (const p of temporaryBrush) drawBrushShadow(ctx, p, 5);
 
   for (const b of units) {
     if (b.zombie || showdown() || profile.rule === 5 || profile.rule === 6) continue;
@@ -1509,7 +1678,7 @@ function draw() {
   }
   for (const g of gems) {
     const x = g.x, y = g.y + Math.sin(left * 3 + g.x) * 2;
-    poly(ctx, [[x, y - 12], [x + 9, y - 3], [x + 7, y + 4], [x, y + 12], [x - 9, y + 1], [x - 7, y - 6]], '#49ffc9', '#246d70');
+    poly(ctx, [[x, y - 12], [x + 9, y - 3], [x + 7, y + 4], [x, y + 12], [x - 9, y + 1], [x - 7, y - 6]], '#49ffc9', '#246d70', 1.8);
     poly(ctx, [[x, y - 10], [x + 7, y - 3], [x, y + 10]], '#18b9aa');
   }
   if (supply.wait <= 3) {
@@ -1519,17 +1688,17 @@ function draw() {
   }
   for (const p of loot) {
     if (p.kind === 'supply') {
-      box(ctx, p.x - 13, p.y - 10, 26, 20, 4, '#99532f');
+      box(ctx, p.x - 13, p.y - 10, 26, 20, 4, '#99532f', '#192536', 1.8);
       box(ctx, p.x - 12, p.y - 11, 24, 8, 2, '#ffd367');
       star(ctx, p.x, p.y + 1, 6, '#fff3af');
       continue;
     }
     if (p.kind === 'cube') {
-      box(ctx, p.x - 10, p.y - 10, 20, 20, 5, '#19a86b', '#d9ffea');
+      box(ctx, p.x - 10, p.y - 10, 20, 20, 5, '#19a86b', '#d9ffea', 1.8);
       box(ctx, p.x - 6, p.y - 6, 12, 12, 3, '#6effb8');
       continue;
     }
-    oval(ctx, p.x, p.y, 12, 12, p.kind === 'heart' ? '#b64b69' : p.kind === 'wind' ? '#197f94' : '#977827');
+    oval(ctx, p.x, p.y, 12, 12, p.kind === 'heart' ? '#b64b69' : p.kind === 'wind' ? '#197f94' : '#977827', '#192536', 1.8);
     ctx.fillStyle = '#fff2c3'; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center';
     ctx.fillText(p.kind === 'heart' ? '♥' : p.kind === 'wind' ? '»' : 'ϟ', p.x, p.y + 5);
   }
@@ -1542,8 +1711,9 @@ function draw() {
   if (!a.dead && !a.eliminated) {
     if (aimVec && Math.hypot(aimVec[0], aimVec[1]) > 0.25) {
       const ang = Math.atan2(aimVec[1], aimVec[0]);
-      const range = a.kind === 1 ? 240 : a.kind === 5 ? 340 : 390;
-      const spread = (a.kind === 1 || a.kind === 3) ? 0.26 : (a.kind === 6 || a.kind === 7) ? 0.14 : 0.06;
+      const spec = shotSpec(a.kind);
+      const range = spec.range;
+      const spread = spec.count === 1 ? 0.06 : spec.spread * (spec.count === 3 ? 1.05 : 0.65);
       ctx.save();
       ctx.translate(a.x, a.y);
       ctx.rotate(ang);
@@ -1565,69 +1735,35 @@ function draw() {
         const tx = Math.max(40, Math.min(W - 40, a.x + Math.cos(ang) * 175));
         const ty = Math.max(40, Math.min(H - 40, a.y + Math.sin(ang) * 175));
         oval(ctx, tx, ty, 85, 85, '#c691ff38', '#ffe175');
-      } else if (a.kind === 8 || a.kind === 10) {
-        oval(ctx, a.x, a.y, a.kind === 8 ? 136 : 110, a.kind === 8 ? 136 : 110, '#7be6cc28', '#ffe169');
-      } else {
-        const distJump = a.kind === 9 ? 168 : (a.kind === 0 || a.kind === 7) ? 140 : 120;
+      } else if (a.kind === 0 || a.kind === 7 || a.kind === 9) {
+        const distJump = a.kind === 9 ? 168 : a.kind === 0 ? 144 : 134;
         ctx.strokeStyle = '#ffe169'; ctx.lineWidth = 4; ctx.setLineDash([6, 6]);
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + Math.cos(ang) * distJump, a.y + Math.sin(ang) * distJump); ctx.stroke();
         ctx.setLineDash([]);
+      } else if (a.kind === 6) {
+        const bx = Math.max(14, Math.min(W - 182, a.x - 84)), by = Math.max(14, Math.min(H - 138, a.y - 62));
+        ctx.fillStyle = '#a2e89b28'; ctx.strokeStyle = '#ffe169'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 5]);
+        ctx.beginPath(); ctx.roundRect(bx, by, 168, 124, 14); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+      } else {
+        const rad = a.kind === 1 ? 36 : a.kind === 3 ? 145 : a.kind === 4 ? 128 : a.kind === 5 ? 108 : a.kind === 8 ? 138 : 110;
+        oval(ctx, a.x, a.y, rad, rad, `${heroes[a.kind].color}28`, '#ffe169');
       }
       ctx.restore();
     }
   }
 
+  // Y-SORTING: стіни, ящики/бочки, кущі та бійці за нижньою координатою Y
+  const drawables = [];
+  for (const bl of blocks) drawables.push({ y: bl[1] + bl[3], draw: () => drawBlock25D(ctx, bl, profile.map) });
+  for (const p of brush) drawables.push({ y: p[1] + p[3], draw: () => drawBrush25D(ctx, p, profile.map, inBrush(a, p), left) });
+  for (const p of temporaryBrush) drawables.push({ y: p[1] + p[3], draw: () => drawBrush25D(ctx, p, 5, inBrush(a, p), left) });
+  for (const cr of crates) drawables.push({ y: cr.y + 12, draw: () => drawCrate(ctx, cr) });
   for (const b of units) {
     if (b.dead || b.eliminated || (b !== a && hiddenByBrush(a, b))) continue;
-    const jumpScale = b.jumpTime > 0 ? 1.18 : .85;
-    // Кольорове кільце команди під ногами (Сині — ти і союзник, Червоні — суперники)
-    if (!b.zombie) {
-      const ringCol = b === a ? '#73fde155' : sameTeam(a, b) ? '#52b8ff55' : '#ff6b6b45';
-      const strokeCol = b === a ? '#73fde1' : sameTeam(a, b) ? '#63c5ff' : '#ff7b7b';
-      oval(ctx, b.x, b.y + 15, 19, 6.5, ringCol, strokeCol);
-    }
-    if (b.boost) oval(ctx, b.x, b.y + 12, 21, 6, '#80f9ff');
-    if (b.slow > 0) oval(ctx, b.x, b.y + 16, 23, 5, '#b1edff');
-    if (b.zombie) {
-      if (b.windup > 0) oval(ctx, b.x, b.y, 26, 14, '#ff714963');
-      zombieSprite(ctx, b);
-    } else {
-      sprite(ctx, b.kind, b.x, b.y - (b.jumpTime > 0 ? 12 : 0), jumpScale, b.i ? 0 : profile.roster[b.kind].wear, Math.cos(b.heading) < 0, {
-        moving: b.moving, phase: b.walkPhase, recoil: b.recoil, hurt: b.hurtFlash
-      });
-    }
-    box(ctx, b.x - 16, b.y - 31, 32, 5, 2, '#263647');
-    const hpColor = b === a ? '#73fde1' : sameTeam(a, b) ? '#63c5ff' : '#ff927e';
-    box(ctx, b.x - 15, b.y - 30, Math.max(0, 30 * b.hp / b.max), 3, 1, hpColor);
-    if (!b.i) {
-      for (let slot = 0; slot < 3; slot++) {
-        const fill = Math.max(0, Math.min(1, (b.ammo ?? 3) - slot));
-        box(ctx, b.x - 15 + slot * 10.5, b.y - 24, 9, 2.5, 1, '#1d2b3a');
-        if (fill > 0) box(ctx, b.x - 15 + slot * 10.5, b.y - 24, 9 * fill, 2.5, 1, fill === 1 ? '#ffb84d' : '#ffe299');
-      }
-      poly(ctx, [[b.x - 5, b.y - 40], [b.x + 5, b.y - 40], [b.x, b.y - 35]], '#fffacc', '#26404e');
-    } else if (b.ally) {
-      ctx.fillStyle = '#8cd6ff'; ctx.font = '900 9.5px "SupercellHeadline", "SupercellText", system-ui'; ctx.textAlign = 'center';
-      ctx.fillText('СОЮЗНИК', b.x, b.y - 35);
-    }
-    if (b.cubes > 0) {
-      ctx.fillStyle = '#7affb2'; ctx.font = '900 10px "SupercellHeadline", "SupercellText", system-ui'; ctx.textAlign = 'left';
-      ctx.fillText('⚡' + b.cubes, b.x + 18, b.y - 26);
-    }
-    if (b.emoteTimer > 0 && b.emote) {
-      box(ctx, b.x - 14, b.y - 62, 28, 22, 8, '#ffffffeb', '#1e304a');
-      ctx.font = '15px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText(b.emote, b.x, b.y - 46);
-    }
-    if (b.dome || b.shield > 0) {
-      const r = b.dome ? 36 : 25;
-      oval(ctx, b.x, b.y, r, r, b.dome ? '#ffd66532' : '#affff318');
-      ctx.strokeStyle = b.dome ? '#ffda75' : '#aafff3'; ctx.lineWidth = 2; ctx.stroke();
-    }
+    drawables.push({ y: b.y + 14, draw: () => drawUnit(b, a) });
   }
-
-  drawBrush(ctx, brush, 1, profile.map, brushAt(a));
-  drawBrush(ctx, temporaryBrush, 1, 5, brushAt(a));
+  drawables.sort((u, v) => u.y - v.y);
+  for (const item of drawables) item.draw();
 
   if (showdown() && stormInset > 1) {
     ctx.fillStyle = '#6f2da866';
@@ -1724,21 +1860,29 @@ fireBtn.onpointerdown = e => {
   if (state !== 'play') return;
   firePointer = e.pointerId;
   held = true;
+  fireShotThisPress = false;
   aimVec = [0, 0];
   try { fireBtn.setPointerCapture(e.pointerId); } catch {}
 };
 fireBtn.onpointermove = updateFireAim;
-fireBtn.onpointerup = fireBtn.onpointercancel = fireBtn.onlostpointercapture = e => {
+function resetFirePointer() {
+  held = false; firePointer = null; aimVec = null; fireShotThisPress = false;
+  fireBtn.style.transform = '';
+}
+fireBtn.onpointerup = e => {
   if (e.pointerId !== undefined && firePointer !== null && e.pointerId !== firePointer) return;
-  if (state === 'play' && units[0]) {
+  if (state === 'play' && units[0] && firePointer !== null) {
     if (aimVec && Math.hypot(aimVec[0], aimVec[1]) > 0.25) {
       fire(units[0], Math.atan2(aimVec[1], aimVec[0]));
-    } else {
+    } else if (!fireShotThisPress) {
       fire(units[0]);
     }
   }
-  held = false; firePointer = null; aimVec = null;
-  fireBtn.style.transform = '';
+  resetFirePointer();
+};
+fireBtn.onpointercancel = fireBtn.onlostpointercapture = e => {
+  if (e.pointerId !== undefined && firePointer !== null && e.pointerId !== firePointer) return;
+  resetFirePointer();
 };
 
 // КОМБІНОВАНИЙ ДЖОЙСТИК СУПЕРУДАРУ (тап — автокаст, потягнути — точний напрямок стрибка або метеора!)
@@ -1763,7 +1907,11 @@ superBtn.onpointerdown = e => {
   try { superBtn.setPointerCapture(e.pointerId); } catch {}
 };
 superBtn.onpointermove = updateSuperAim;
-superBtn.onpointerup = superBtn.onpointercancel = superBtn.onlostpointercapture = e => {
+function resetSuperPointer() {
+  superPointer = null; superAimVec = null;
+  superBtn.style.transform = '';
+}
+superBtn.onpointerup = e => {
   if (e.pointerId !== undefined && superPointer !== null && e.pointerId !== superPointer) return;
   if (state === 'play' && units[0] && superPointer !== null) {
     if (superAimVec && Math.hypot(superAimVec[0], superAimVec[1]) > 0.25) {
@@ -1772,8 +1920,11 @@ superBtn.onpointerup = superBtn.onpointercancel = superBtn.onlostpointercapture 
       cast(units[0]);
     }
   }
-  superPointer = null; superAimVec = null;
-  superBtn.style.transform = '';
+  resetSuperPointer();
+};
+superBtn.onpointercancel = superBtn.onlostpointercapture = e => {
+  if (e.pointerId !== undefined && superPointer !== null && e.pointerId !== superPointer) return;
+  resetSuperPointer();
 };
 
 $('help').textContent = matchMedia('(pointer:coarse)').matches
@@ -1903,6 +2054,7 @@ function frame(now) {
   const dt = Math.min(.034, (now - last) / 1000);
   last = now;
   if (state === 'play' && dt > 0) { update(dt); draw(); }
+  else if (state === 'menu' && dt > 0 && $('lobby')?.dataset.tab === 'play') { drawLobbyPortrait(dt); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

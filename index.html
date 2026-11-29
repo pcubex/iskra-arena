@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Іскра Арена">
   <title>Іскра Арена · Шлях героїв</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3.3">
+  <link rel="manifest" href="./manifest.webmanifest?v=3.4">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./style.css?v=3.3">
+  <link rel="stylesheet" href="./style.css?v=3.4">
 </head>
 <body>
 <main>
@@ -37,9 +37,9 @@
       <!-- ВКЛАДКА 1: БІЙ (ГОЛОВНИЙ ЕКРАН) -->
       <div class="tab-panel" data-panel="play">
         <div class="season-banner">
-          <span>🌿 ОНОВЛЕННЯ 3.3</span>
-          <strong>Коала, Пігві та Мишка в грі!</strong>
-          <p>Троє нових пухнастих героїв з унікальними суперздібностями приєдналися до Іскра Арени!</p>
+          <span>✦ ОНОВЛЕННЯ 3.4</span>
+          <strong>2.5D Арена та Brawl-стиль!</strong>
+          <p>Об’ємні стіни, оновлені образи всіх 11 героїв, живий подіум і яскраві спецефекти бою!</p>
         </div>
         <div class="play-grid">
           <section class="hero-sheet" aria-labelledby="heroName">
@@ -49,7 +49,7 @@
               <strong id="skillName"></strong>
               <p id="desc"></p>
             </div>
-            <canvas id="portrait" width="420" height="380" aria-hidden="true"></canvas>
+            <canvas id="portrait" width="420" height="380" role="button" tabindex="0" aria-label="Подіум героя — натисни, щоб герой підстрибнув" title="Натисни на героя!"></canvas>
             <div class="mastery">
               <small id="level"></small>
               <div class="xp"><i id="bar"></i></div>
@@ -198,15 +198,24 @@
     <footer id="help"></footer>
   </section>
 
+  <div id="chestModal" class="chest-modal" hidden role="dialog" aria-modal="true" aria-labelledby="chestTitle">
+    <article>
+      <small id="chestOverline">🎁 ІСКРОВА СКРИНЯ</small>
+      <h2 id="chestTitle">Нагорода!</h2>
+      <p id="chestSummary"></p>
+      <button type="button" class="primary" id="chestCloseBtn">Чудово!</button>
+    </article>
+  </div>
+
   <p id="storageMsg" hidden>Збереження в цьому браузері недоступне. Прогрес діє до закриття гри.</p>
 </main>
-<script src="./data.js?v=3.3"></script>
-<script src="./art.js?v=3.3"></script>
-<script src="./game.js?v=3.3"></script>
+<script src="./data.js?v=3.4"></script>
+<script src="./art.js?v=3.4"></script>
+<script src="./game.js?v=3.4"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.3', { scope: './', updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.4', { scope: './', updateViaCache: 'none' }).then(reg => {
       reg.update();
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;
