@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Іскра Арена">
   <title>Іскра Арена · Шлях героїв</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=3.4.1">
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=3.4.1">
-  <link rel="apple-touch-icon" href="./icon-192.png?v=3.4.1">
-  <link rel="stylesheet" href="./style.css?v=3.4.1">
+  <link rel="manifest" href="./manifest.webmanifest?v=3.5">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=3.5">
+  <link rel="apple-touch-icon" href="./icon-192.png?v=3.5">
+  <link rel="stylesheet" href="./style.css?v=3.5">
 </head>
 <body>
 <main>
@@ -37,9 +37,9 @@
       <!-- ВКЛАДКА 1: БІЙ (ГОЛОВНИЙ ЕКРАН) -->
       <div class="tab-panel" data-panel="play">
         <div class="season-banner">
-          <span>✦ ОНОВЛЕННЯ 3.4</span>
-          <strong>2.5D Арена та Brawl-стиль!</strong>
-          <p>Об’ємні стіни, оновлені образи всіх 11 героїв, живий подіум і яскраві спецефекти бою!</p>
+          <span>🎄 ОНОВЛЕННЯ 3.5</span>
+          <strong>Зимовий Адвент і Гардероб!</strong>
+          <button type="button" id="openAdventBtn" class="advent-banner-btn">🎁 Адвент-календар</button>
         </div>
         <div class="play-grid">
           <section class="hero-sheet" aria-labelledby="heroName">
@@ -84,12 +84,34 @@
             <div id="heroes"></div>
           </section>
           <div class="hero-details-col">
-            <section class="card-box">
-              <div class="section-eyebrow">🎽 ОБРАЗИ ТА СПОРЯДЖЕННЯ</div>
+            <section class="card-box wardrobe-box">
+              <div class="section-eyebrow">🎒 ГАРДЕРОБ ТА УНІКАЛЬНІ СКІНИ</div>
+              <div class="wardrobe-head">
+                <canvas id="wardrobePreview" width="160" height="144" aria-hidden="true"></canvas>
+                <div>
+                  <h2 id="wardrobeHeroTitle">Боєць</h2>
+                  <p id="wardrobeBonusSummary" class="small-note">Одягай речі, щоб отримати реальні бонуси в бою та змінити вигляд героя!</p>
+                </div>
+              </div>
+              <div class="gear-section">
+                <span class="gear-label">✨ Унікальні скіни (відкриваються за рівні)</span>
+                <div id="skinGrid" class="gear-grid"></div>
+              </div>
+              <div class="gear-section">
+                <span class="gear-label">🎩 Головний убір</span>
+                <div id="gearHat" class="gear-grid"></div>
+              </div>
+              <div class="gear-section">
+                <span class="gear-label">🧥 Накидка / Броня</span>
+                <div id="gearSuit" class="gear-grid"></div>
+              </div>
+              <div class="gear-section">
+                <span class="gear-label">👟 Взуття</span>
+                <div id="gearBoots" class="gear-grid"></div>
+              </div>
               <div class="settings">
-                <label>Одяг<select id="wear"></select></label>
-                <label>Амулет<select id="charm"></select></label>
-                <label>Мій прапор<select id="banner"></select></label>
+                <label>💎 Амулет<select id="charm"></select></label>
+                <label>🏴 Мій прапор<select id="banner"></select></label>
               </div>
               <p id="itemInfo"></p>
               <p id="heroStats" class="statline"></p>
@@ -294,15 +316,30 @@
     </article>
   </div>
 
+  <div id="adventModal" class="chest-modal advent-modal" hidden role="dialog" aria-modal="true" aria-labelledby="adventTitle">
+    <article class="advent-dialog">
+      <div class="advent-head">
+        <div>
+          <small>🎄 СВЯТКОВИЙ КАЛЕНДАР · 1–25 ГРУДНЯ</small>
+          <h2 id="adventTitle">Зимовий Адвент</h2>
+        </div>
+        <button type="button" id="adventCloseBtn" class="icon-btn" aria-label="Закрити Адвент">✕</button>
+      </div>
+      <p id="adventSubtitle" class="small-note"></p>
+      <div id="adventGrid" class="advent-grid"></div>
+      <div id="adventRewardBox" class="advent-reward" hidden></div>
+    </article>
+  </div>
+
   <p id="storageMsg" hidden>Збереження в цьому браузері недоступне. Прогрес діє до закриття гри.</p>
 </main>
-<script src="./data.js?v=3.4.1"></script>
-<script src="./art.js?v=3.4.1"></script>
-<script src="./game.js?v=3.4.1"></script>
+<script src="./data.js?v=3.5"></script>
+<script src="./art.js?v=3.5"></script>
+<script src="./game.js?v=3.5"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js?v=3.4.1', { scope: './', updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=3.5', { scope: './', updateViaCache: 'none' }).then(reg => {
       reg.update();
       reg.addEventListener('updatefound', () => {
         const nw = reg.installing;

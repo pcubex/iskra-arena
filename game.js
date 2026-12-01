@@ -99,9 +99,10 @@ function newProfile() {
     teamMode: 1, matches: 0, wins: 0,
     streak: 0, bestStreak: 0, roadClaimed: -1, modeWins: modes.map(() => 0),
     quests: defaultQuests(),
+    adventYear: new Date().getFullYear(), adventClaimed: [],
     hero: 0, map: 0, difficulty: 0, rule: 0, banner: 0,
     roster: heroes.map(() => ({ xp: 0, played: 0, wins: 0, trophies: 0, bestTrophies: 0,
-      training: 0, forge: 0, power: 0, wear: 0, charm: 0 }))
+      training: 0, forge: 0, power: 0, wear: 0, charm: 0, hat: 0, suit: 0, boots: 0 }))
   };
 }
 const safeInt = (x, max = 1e9) => Number.isSafeInteger(x) && x >= 0 && x <= max ? x : 0;
@@ -123,18 +124,32 @@ function readProfile() {
         prog: safeInt(raw.quests[idx]?.prog, dq.goal)
       }));
     }
+    const curYear = new Date().getFullYear();
+    p.adventYear = Number.isInteger(raw.adventYear) ? raw.adventYear : curYear;
+    p.adventClaimed = (p.adventYear === curYear && Array.isArray(raw.adventClaimed))
+      ? [...new Set(raw.adventClaimed.filter(d => Number.isInteger(d) && d >= 1 && d <= 25))]
+      : [];
+    if (p.adventYear !== curYear) p.adventYear = curYear;
     p.roster.forEach((r, i) => {
       const saved = raw.roster[i] || {};
       r.training = safeInt(saved.training, 6);
       r.forge = safeInt(saved.forge, 6);
       r.power = safeInt(saved.power, 6);
       r.xp = safeInt(saved.xp);
+      const lvl = levelOf(r.xp);
       r.played = safeInt(saved.played, 1e8);
       r.wins = safeInt(saved.wins, r.played);
       r.trophies = safeInt(saved.trophies, 1e8);
       r.bestTrophies = Math.max(r.trophies, safeInt(saved.bestTrophies, 1e8));
-      r.wear = safeInt(saved.wear, levelOf(r.xp) >= 3 ? 2 : r.played ? 1 : 0);
-      r.charm = safeInt(saved.charm, levelOf(r.xp) >= 2 ? 1 : 0);
+      const maxWear = lvl >= 9 ? 3 : lvl >= 6 ? 2 : (lvl >= 3 || r.played) ? 1 : 0;
+      r.wear = safeInt(saved.wear, maxWear);
+      r.charm = safeInt(saved.charm, lvl >= 2 ? 1 : 0);
+      const hIdx = safeInt(saved.hat, gearCatalog.hat.length - 1);
+      const sIdx = safeInt(saved.suit, gearCatalog.suit.length - 1);
+      const bIdx = safeInt(saved.boots, gearCatalog.boots.length - 1);
+      r.hat = isGearUnlocked('hat', hIdx, lvl, p.adventClaimed) ? hIdx : 0;
+      r.suit = isGearUnlocked('suit', sIdx, lvl, p.adventClaimed) ? sIdx : 0;
+      r.boots = isGearUnlocked('boots', bIdx, lvl, p.adventClaimed) ? bIdx : 0;
     });
     if (raw.schemaVersion >= 3) {
       p.legacyTrophies = safeInt(raw.legacyTrophies);
@@ -400,7 +415,8 @@ function drawLobbyPortrait(dt = 0) {
   sprite(portrait, k, 210, 210, 6.2, r.wear, false, {
     jumpY: lobbyJump / 6.2,
     squashX: 1 + sq,
-    squashY: 1 - sq
+    squashY: 1 - sq,
+    gear: { hat: r.hat, suit: r.suit, boots: r.boots }
   });
   if (lobbyEmoteT > 0 && lobbyEmote) {
     const floatY = 54 - Math.min(18, lobbyJump * 0.35);
@@ -428,6 +444,150 @@ if ($('portrait')) {
   $('portrait').onkeydown = e => {
     if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); triggerPortraitReaction(); }
   };
+}
+
+function drawWardrobePreview() {
+  const wp = $('wardrobePreview');
+  if (!wp) return;
+  const ctxW = wp.getContext('2d');
+  const k = profile.hero, r = profile.roster[k], h = heroes[k];
+  ctxW.clearRect(0, 0, 160, 144);
+  drawPodium(ctxW, 80, 122, 54, 13, h.color, performance.now() * 0.001);
+  sprite(ctxW, k, 80, 76, 2.55, r.wear, false, { gear: { hat: r.hat, suit: r.suit, boots: r.boots } });
+}
+
+function adventMaxDay() {
+  const now = new Date();
+  if (now.getMonth() === 11) return Math.min(25, now.getDate());
+  return 0;
+}
+
+function updateAdventBadge() {
+  const btn = $('openAdventBtn');
+  if (!btn) return;
+  const maxDay = adventMaxDay();
+  const unclaimed = maxDay > 0 ? Array.from({ length: maxDay }, (_, i) => i + 1).filter(d => !profile.adventClaimed.includes(d)).length : 0;
+  btn.classList.toggle('ready', unclaimed > 0);
+  btn.textContent = unclaimed > 0 ? `🎁 Адвент (${unclaimed})` : `🎄 Адвент ${profile.adventClaimed.length}/25`;
+}
+
+function claimAdventDay(day) {
+  const maxDay = adventMaxDay();
+  if (day < 1 || day > 25 || day > maxDay || profile.adventClaimed.includes(day)) return;
+  const entry = adventRewards[day - 1];
+  if (!entry) return;
+  profile.adventClaimed.push(day);
+  profile.coins += entry.coins || 0;
+  profile.tokens += entry.tokens || 0;
+  if (entry.xp) profile.roster[profile.hero].xp += entry.xp;
+  if (entry.gear) {
+    const [slot, idx] = entry.gear;
+    profile.roster[profile.hero][slot] = idx;
+  }
+  sfx('win');
+  save();
+  lobby();
+  renderAdventModal(entry);
+}
+
+function renderAdventModal(justClaimed = null) {
+  const grid = $('adventGrid'), sub = $('adventSubtitle'), boxEl = $('adventRewardBox');
+  if (!grid || !sub || !boxEl) return;
+  const maxDay = adventMaxDay();
+  const now = new Date();
+  sub.textContent = now.getMonth() === 11
+    ? `Сьогодні ${now.getDate()} грудня · Відкрито подарунків: ${profile.adventClaimed.length}/25`
+    : 'Зимовий Адвент-календар відкривається щодня з 1 по 25 грудня!';
+  grid.replaceChildren(...adventRewards.map(item => {
+    const claimed = profile.adventClaimed.includes(item.day);
+    const openable = !claimed && item.day <= maxDay;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'advent-day ' + (claimed ? 'claimed' : openable ? 'openable' : 'locked');
+    btn.disabled = !openable;
+    const num = document.createElement('b'); num.textContent = item.day;
+    const ico = document.createElement('span'); ico.textContent = claimed ? '✅' : openable ? item.icon : '🔒';
+    const note = document.createElement('small'); note.textContent = claimed ? 'Взято' : openable ? 'Відкрити!' : `${item.day} груд.`;
+    btn.append(num, ico, note);
+    btn.onclick = () => claimAdventDay(item.day);
+    return btn;
+  }));
+  if (justClaimed) {
+    const gearMsg = justClaimed.itemName ? ` · Нова річ: ${justClaimed.itemName} (уже одягнено!)` : '';
+    boxEl.textContent = `🎉 День ${justClaimed.day}: ${justClaimed.label}!${gearMsg}`;
+    boxEl.hidden = false;
+  } else {
+    boxEl.hidden = true;
+  }
+}
+
+function openAdventModal() {
+  if (state !== 'menu' || !$('adventModal')) return;
+  sfx('tap');
+  renderAdventModal();
+  $('adventModal').hidden = false;
+}
+if ($('openAdventBtn')) $('openAdventBtn').onclick = openAdventModal;
+if ($('adventCloseBtn')) $('adventCloseBtn').onclick = () => { sfx('tap'); $('adventModal').hidden = true; };
+
+function renderWardrobe(k, r, level) {
+  const h = heroes[k];
+  const bonuses = computeHeroBonuses(k, r, r.training);
+  if ($('wardrobeHeroTitle')) $('wardrobeHeroTitle').textContent = `${h.name} · Рівень ${level}/20`;
+  drawWardrobePreview();
+
+  if ($('skinGrid')) {
+    const names = heroSkins[k]?.names || ['Базовий', 'Золотий', 'Зоряний', 'Елітний'];
+    $('skinGrid').replaceChildren(...names.map((sname, idx) => {
+      const gate = skinLevelGates[idx] || 1;
+      const unlocked = idx === 0 || level >= gate || (idx === 1 && r.played > 0);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gear-chip' + (unlocked ? '' : ' locked');
+      btn.disabled = !unlocked;
+      btn.setAttribute('aria-pressed', String(r.wear === idx));
+      const title = document.createElement('strong');
+      title.textContent = (idx === 3 ? '👑 ' : idx === 2 ? '🌌 ' : idx === 1 ? '✨ ' : '🎯 ') + sname;
+      const sub = document.createElement('small');
+      sub.textContent = !unlocked ? `🔒 Рівень ${gate}` : idx === 3 ? heroSkins[k].eliteLabel : idx === 0 ? 'Стандартний' : `Відкрито (р.${gate})`;
+      btn.append(title, sub);
+      btn.onclick = () => { r.wear = idx; sfx('tap'); save(); lobby(); };
+      return btn;
+    }));
+  }
+
+  for (const [slot, elId] of [['hat', 'gearHat'], ['suit', 'gearSuit'], ['boots', 'gearBoots']]) {
+    const container = $(elId);
+    if (!container) continue;
+    container.replaceChildren(...gearCatalog[slot].map((item, idx) => {
+      const unlocked = isGearUnlocked(slot, idx, level, profile.adventClaimed);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gear-chip' + (unlocked ? '' : ' locked');
+      btn.disabled = !unlocked;
+      btn.setAttribute('aria-pressed', String((r[slot] || 0) === idx));
+      const title = document.createElement('strong');
+      title.textContent = `${item.icon} ${item.name}`;
+      const sub = document.createElement('small');
+      sub.textContent = unlocked ? item.desc : (item.adventDay ? `🔒 Р.${item.minLevel} або Адвент ${item.adventDay}.12` : `🔒 Рівень ${item.minLevel}`);
+      btn.append(title, sub);
+      btn.onclick = () => { r[slot] = idx; sfx('tap'); save(); lobby(); };
+      return btn;
+    }));
+  }
+
+  const totalHp = h.hp + bonuses.hp;
+  const totalSpd = h.speed + bonuses.speed;
+  const totalAtkPerSec = Math.round((1 / (h.rate * bonuses.rateMult)) * 10) / 10;
+  const totalCd = Math.max(2.5, Math.round((h.cd - bonuses.cdReduce - (r.charm ? 0.3 * r.forge : 0)) * 10) / 10);
+  const totalDmg = Math.round((100 + r.power * 12 + bonuses.dmgPct * 100));
+  if ($('wardrobeBonusSummary')) {
+    const activeLabels = ['hat', 'suit', 'boots'].map(s => (r[s] ? gearCatalog[s][r[s]].name : '')).filter(Boolean);
+    $('wardrobeBonusSummary').textContent = activeLabels.length
+      ? `Одягнено: ${activeLabels.join(', ')}`
+      : 'Одягни шапку, броню чи чобітки, щоб посилити бійця!';
+  }
+  $('heroStats').textContent = `♥ ${totalHp} здоров’я · ⚡ ${totalSpd} швидк. · 🎯 ${totalAtkPerSec} ат/с · ✦ супер: ${totalCd} с · Сила ${totalDmg}%`;
 }
 
 function lobby() {
@@ -474,10 +634,11 @@ function lobby() {
     b.type = 'button';
     c.width = 112; c.height = 108;
     const brushCtx = c.getContext('2d');
-    sprite(brushCtx, i, 56, 60, 1.85, profile.roster[i].wear);
+    const hr = profile.roster[i];
+    sprite(brushCtx, i, 56, 60, 1.85, hr.wear, false, { gear: { hat: hr.hat, suit: hr.suit, boots: hr.boots } });
     const nameTag = document.createElement('span'); nameTag.textContent = hero.name;
     const rankTag = document.createElement('small');
-    rankTag.textContent = '🏆 ' + profile.roster[i].trophies + ' · ' + heroRankNames[rankOf(profile.roster[i].bestTrophies)];
+    rankTag.textContent = '🏆 ' + hr.trophies + ' · ' + heroRankNames[rankOf(hr.bestTrophies)];
     b.append(c, nameTag, rankTag);
     b.setAttribute('aria-pressed', String(i === k));
     b.onclick = () => { profile.hero = i; sfx('tap'); save(); lobby(); };
@@ -496,10 +657,10 @@ function lobby() {
   options('difficulty', tiers.map((x, i) => [invasion() ? x + ' · ' + invasionGoals[i].kills + ' зомбі' : profile.rule === 6 ? x + ' · 1 суперник' : x + ' · ' + (2 + i) + ' боти']), profile.difficulty);
   options('rule', modes.map(x => [x]), profile.rule);
   options('banner', flags.map(x => [x]), profile.banner);
-  options('wear', [['Базовий образ'], ['Золота стрічка' + (!r.played ? ' · за перший бій' : ''), !r.played], ['Зоряна стрічка' + (level < 3 ? ' · рівень 3' : ''), level < 3]], r.wear);
   options('charm', [['Без амулета'], [h.item + (level < 2 ? ' · рівень 2' : ''), level < 2]], r.charm);
   $('itemInfo').textContent = h.item + ' · ' + h.perk;
-  $('heroStats').textContent = '♥ ' + (h.hp + r.training) + ' здоров’я · ⚡ ' + h.speed + ' швидкість · 🎯 ' + Math.round(1 / h.rate * 10) / 10 + ' атаки/с · ✦ супер: ' + h.cd + ' с · Сила ' + (100 + r.power * 12) + '%';
+  renderWardrobe(k, r, level);
+  updateAdventBadge();
   renderRoad();
   $('mission').textContent = invasion()
     ? 'Збери ' + quota().gems + ' кристалів і переможи ' + quota().kills + ' зомбі за ' + quota().seconds + ' с. Відступай, коли зомбі замахується.'
@@ -514,10 +675,10 @@ function lobby() {
           : 'Зберіть 7 кристалів і втримайте перевагу 10 секунд! При нокауті зібрані кристали випадають на землю.';
 }
 
-for (const id of ['difficulty', 'rule', 'banner', 'wear', 'charm']) {
+for (const id of ['difficulty', 'rule', 'banner', 'charm']) {
   const el = $(id);
   if (el) el.onchange = () => {
-    const target = ['wear', 'charm'].includes(id) ? profile.roster[profile.hero] : profile;
+    const target = id === 'charm' ? profile.roster[profile.hero] : profile;
     target[id] = Number(el.value);
     sfx('tap');
     save();
@@ -585,10 +746,12 @@ function start() {
     const team = i === 0 || isAlly ? 0 : (teamActive ? 1 : i);
     const kind = i === 0 ? profile.hero : ((profile.hero + i * 2 + Math.floor(Math.random() * 3)) % heroes.length);
     const h = heroes[kind];
+    const r = profile.roster[kind];
+    const bonuses = i === 0 ? computeHeroBonuses(kind, r, r.training) : { hp: 0, speed: 0, dmgPct: 0, rateMult: 1, cdReduce: 0, slowResist: 0, regenMult: 1, ammoMult: 1 };
     return {
-      ...base, base, kind, i, team, ally: isAlly,
-      hp: h.hp + (i === 0 ? profile.roster[kind].training : 0),
-      max: h.hp + (i === 0 ? profile.roster[kind].training : 0),
+      ...base, base, kind, i, team, ally: isAlly, bonuses,
+      hp: h.hp + bonuses.hp,
+      max: h.hp + bonuses.hp,
       ammo: 3, outOfCombat: 0, cubes: 0, jumpTime: 0, jumpVx: 0, jumpVy: 0, padCool: 0, eliminated: false,
       walkPhase: 0, moving: false, recoil: 0, hurtFlash: 0, emote: null, emoteTimer: 0,
       slow: 0, hits: 0, boost: 0, score: 0, picks: 0,
@@ -714,10 +877,19 @@ function finish() {
   const questDone = advanceQuests(win ? 1 : 0, eliminations + kills, a.picks);
   const road = claimRoadRewards();
   save();
+  const newLevel = levelOf(r.xp);
   const earned = [];
-  if (r.played === 1) earned.push(['wear', 1, 'Золота стрічка']);
-  if (prev < 2 && levelOf(r.xp) >= 2) earned.push(['charm', 1, heroes[a.kind].item]);
-  if (prev < 3 && levelOf(r.xp) >= 3) earned.push(['wear', 2, 'Зоряна стрічка']);
+  if (r.played === 1 && prev < 3 && newLevel < 3) earned.push(['wear', 1, heroSkins[a.kind].names[1]]);
+  if (prev < 2 && newLevel >= 2) {
+    earned.push(['charm', 1, heroes[a.kind].item]);
+    earned.push(['suit', 1, 'Шарф сміливця']);
+  }
+  if (prev < 3 && newLevel >= 3) {
+    earned.push(['wear', 1, heroSkins[a.kind].names[1]]);
+    earned.push(['boots', 1, 'Кеди вітру']);
+  }
+  if (prev < 6 && newLevel >= 6) earned.push(['wear', 2, heroSkins[a.kind].names[2]]);
+  if (prev < 9 && newLevel >= 9) earned.push(['wear', 3, heroSkins[a.kind].names[3]]);
   const arena = maps.find(m => m.unlock === profile.matches);
   $('overline').textContent = `${heroes[a.kind].name} · +${xp} XP · ${trophyDelta >= 0 ? '+' : ''}${trophyDelta} 🏆 · +${coins} 🪙 · +${matchTokens} ⚡`;
   const scoreMsg = invasion() ? tally() : showdown()
@@ -979,15 +1151,16 @@ function fire(a, manualAngle = null) {
   }
   a.reveal = a.kind === 6 ? .95 : 1.35;
   sparkle(a.x + Math.cos(a.angle) * 20, a.y + Math.sin(a.angle) * 20, heroes[a.kind].color, 3, 25);
-  a.cd = a.i ? [1.28, .9, .72][profile.difficulty] : heroes[a.kind].rate;
+  a.cd = a.i ? [1.28, .9, .72][profile.difficulty] : heroes[a.kind].rate * (a.bonuses ? a.bonuses.rateMult : 1);
   return true;
 }
 
 function hit(b, n, attacker) {
   if (b.dead || b.eliminated || b.shield > 0 || b.dome > 0 || (attacker && sameTeam(attacker, b))) return;
   const upgrade = attacker && !attacker.i && !attacker.zombie ? profile.roster[attacker.kind].power : 0;
+  const gearDmg = attacker && !attacker.i && attacker.bonuses ? attacker.bonuses.dmgPct : 0;
   const cubeBonus = attacker ? (attacker.cubes || 0) * 0.15 : 0;
-  const dmg = Math.round(n * (1 + upgrade * .12 + cubeBonus) * 10) / 10;
+  const dmg = Math.round(n * (1 + upgrade * .12 + gearDmg + cubeBonus) * 10) / 10;
   b.hp -= dmg;
   b.outOfCombat = 0;
   b.hurtFlash = 0.18;
@@ -1200,7 +1373,7 @@ function cast(a, manualAngle = null) {
     meteors.push({ owner: a, x: tx, y: ty, t: .55, r: 85, power: 3 });
     if (charmed) meteors.push({ owner: a, x: tx, y: ty, t: 1.05, r: 65, power: 1 });
   }
-  a.cool = h.cd - (charmed ? 0.3 * profile.roster[a.kind].forge : 0);
+  a.cool = Math.max(2.5, h.cd - (a.bonuses ? a.bonuses.cdReduce : 0) - (charmed ? 0.3 * profile.roster[a.kind].forge : 0));
 }
 
 function objective(a) {
@@ -1347,7 +1520,7 @@ function update(dt) {
     a.cd -= dt;
     a.shield -= dt;
     a.dome = Math.max(0, a.dome - dt);
-    a.slow = Math.max(0, (a.slow || 0) - dt);
+    a.slow = Math.max(0, (a.slow || 0) - dt * (1 + (a.bonuses ? a.bonuses.slowResist : 0)));
     a.reveal = Math.max(0, (a.reveal || 0) - dt);
     a.padCool = Math.max(0, (a.padCool || 0) - dt);
 
@@ -1380,11 +1553,11 @@ function update(dt) {
       }
     }
 
-    a.ammo = Math.min(3, (a.ammo ?? 3) + dt * 0.85);
+    a.ammo = Math.min(3, (a.ammo ?? 3) + dt * 0.85 * (a.bonuses ? a.bonuses.ammoMult : 1));
     a.outOfCombat = (a.outOfCombat || 0) + dt;
     if (a.outOfCombat >= 3.2 && a.hp < a.max) {
       const prevHp = Math.floor(a.hp);
-      a.hp = Math.min(a.max, a.hp + dt * 0.9);
+      a.hp = Math.min(a.max, a.hp + dt * 0.9 * (a.bonuses ? a.bonuses.regenMult : 1));
       if (Math.floor(a.hp) > prevHp && !a.i) floatText(a.x, a.y, '+1 ♥', '#8cffb0');
     }
 
@@ -1394,7 +1567,8 @@ function update(dt) {
       const dy = moveStick[1] + Number(keys.has('ArrowDown') || keys.has('KeyS')) - Number(keys.has('ArrowUp') || keys.has('KeyW'));
       if (dx || dy) a.heading = Math.atan2(dy, dx);
       if (aimVec && Math.hypot(aimVec[0], aimVec[1]) > 0.25) a.heading = Math.atan2(aimVec[1], aimVec[0]);
-      move(a, dx, dy, heroes[a.kind].speed * (a.boost ? 1.3 : 1) * (a.slow > .01 ? .65 : 1), dt);
+      const baseSpd = heroes[a.kind].speed + (a.bonuses ? a.bonuses.speed : 0);
+      move(a, dx, dy, baseSpd * (a.boost ? 1.3 : 1) * (a.slow > .01 ? .65 : 1), dt);
       if ((held && (!aimVec || Math.hypot(aimVec[0], aimVec[1]) < 0.25)) || keys.has('Space')) {
         if (fire(a) && held) fireShotThisPress = true;
       }
@@ -1597,8 +1771,10 @@ function drawUnit(b, a) {
     if (b.windup > 0) oval(ctx, b.x, b.y, 26, 14, '#ff714963');
     zombieSprite(ctx, b);
   } else {
-    sprite(ctx, b.kind, b.x, b.y - (b.jumpTime > 0 ? 12 : 0), jumpScale, b.i ? 0 : profile.roster[b.kind].wear, Math.cos(b.heading) < 0, {
-      moving: b.moving, phase: b.walkPhase, recoil: b.recoil, hurt: b.hurtFlash
+    const pr = profile.roster[b.kind];
+    sprite(ctx, b.kind, b.x, b.y - (b.jumpTime > 0 ? 12 : 0), jumpScale, b.i ? 0 : pr.wear, Math.cos(b.heading) < 0, {
+      moving: b.moving, phase: b.walkPhase, recoil: b.recoil, hurt: b.hurtFlash,
+      gear: b.i ? null : { hat: pr.hat, suit: pr.suit, boots: pr.boots }
     });
   }
   box(ctx, b.x - 16, b.y - 31, 32, 5, 2, '#192536');
@@ -2081,6 +2257,7 @@ function frame(now) {
   last = now;
   if (state === 'play' && dt > 0) { update(dt); draw(); }
   else if (state === 'menu' && dt > 0 && $('lobby')?.dataset.tab === 'play') { drawLobbyPortrait(dt); }
+  else if (state === 'menu' && dt > 0 && $('lobby')?.dataset.tab === 'heroes') { drawWardrobePreview(); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

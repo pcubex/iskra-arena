@@ -135,6 +135,103 @@ function drawPodium(c, x, y, rx, ry, heroColor, clock = 0) {
   c.restore();
 }
 
+const HERO_ANCHORS = [
+  { hatY: -22, hatW: 11, suitY: 0, suitW: 15, footX: 8, footY: 16.5 },
+  { hatY: -22, hatW: 13, suitY: -1, suitW: 17, footX: 8.5, footY: 16.5 },
+  { hatY: -28, hatW: 9, suitY: -1, suitW: 13, footX: 7.5, footY: 16.5 },
+  { hatY: -23, hatW: 11, suitY: -1, suitW: 14, footX: 7.5, footY: 16.5 },
+  { hatY: -23, hatW: 13, suitY: -1, suitW: 16, footX: 8.5, footY: 16.5 },
+  { hatY: -22, hatW: 11, suitY: -1, suitW: 13, footX: 7.5, footY: 16.5 },
+  { hatY: -23, hatW: 13, suitY: -1, suitW: 16, footX: 8.8, footY: 16.5 },
+  { hatY: -25, hatW: 12, suitY: 0, suitW: 15, footX: 10, footY: 16 },
+  { hatY: -22, hatW: 11, suitY: -1, suitW: 15, footX: 8.5, footY: 15 },
+  { hatY: -23, hatW: 11, suitY: -2, suitW: 15, footX: 7.5, footY: 15.5 },
+  { hatY: -22, hatW: 10, suitY: -2, suitW: 13, footX: 6.8, footY: 16.5 }
+];
+
+function drawWearableSuitBack(c, k, suit, stride, now) {
+  if (!suit) return;
+  const a = HERO_ANCHORS[k] || HERO_ANCHORS[0];
+  const wave = Math.sin(now * 6 + stride * 2) * 2.2;
+  if (suit === 4) {
+    // Зоряний плащ позаду плечей
+    poly(c, [[-a.suitW + 2, a.suitY], [a.suitW - 2, a.suitY], [a.suitW + 6, 15 + wave * 0.4], [0, 17], [-a.suitW - 7, 15 - wave * 0.4]], celGrad(c, 0, a.suitY, 0, 17, '#5a38b8'), INK, 1.8);
+    star(c, -a.suitW, 9, 2.8, '#ffe985');
+    star(c, a.suitW, 10, 2.5, '#8ef7ff');
+  } else if (suit === 1 || suit === 3) {
+    // Хвостик шарфа позаду
+    const col = suit === 3 ? '#e63946' : '#ff6b4a';
+    poly(c, [[-a.suitW + 3, a.suitY + 1], [-a.suitW - 11, a.suitY + 3 + wave], [-a.suitW - 9, a.suitY + 9 + wave], [-a.suitW + 2, a.suitY + 6]], col, INK, 1.6);
+  }
+}
+
+function drawWearableGearFront(c, k, gear, footL, footR, stride, now) {
+  if (!gear) return;
+  const a = HERO_ANCHORS[k] || HERO_ANCHORS[0];
+  const wave = Math.sin(now * 6 + stride * 2) * 1.5;
+
+  // 1. ВЗУТТЯ (boots)
+  if (gear.boots) {
+    for (const [sx, fy] of [[-a.footX, a.footY + footL], [a.footX, a.footY + footR]]) {
+      if (gear.boots === 1) {
+        celOval(c, sx, fy, 5.2, 3.2, '#35c4ff', INK, false, 1.6);
+        oval(c, sx + (sx < 0 ? -1.5 : 1.5), fy + 0.5, 2.2, 1.6, '#ffffff');
+        const wingDir = sx < 0 ? -1 : 1;
+        poly(c, [[sx + wingDir * 3, fy - 1], [sx + wingDir * 9, fy - 5 - wave * 0.5], [sx + wingDir * 6, fy + 1]], '#e8ffff', INK, 1.2);
+      } else if (gear.boots === 2) {
+        celBox(c, sx - 5, fy - 4, 10, 7, 3, '#c9384a', INK, false, 1.6);
+        box(c, sx - 5.5, fy - 5.5, 11, 3.2, 1.5, '#f6fbff', INK, 1.3);
+      } else if (gear.boots === 3) {
+        celBox(c, sx - 5, fy - 4, 10, 6.8, 3, '#f2b738', INK, false, 1.6);
+        poly(c, [[sx - 3, fy + 2.5], [sx, fy + 7.5 + Math.abs(wave)], [sx + 3, fy + 2.5]], '#ff7338');
+      }
+    }
+  }
+
+  // 2. НАКИДКА / БРОНЯ (suit)
+  if (gear.suit === 1) {
+    celBox(c, -a.suitW + 2, a.suitY - 1, (a.suitW - 2) * 2, 5.5, 2.5, '#ff6b4a', INK, false, 1.6);
+    star(c, 0, a.suitY + 1.8, 2.8, '#ffe985');
+  } else if (gear.suit === 2) {
+    celOval(c, -a.suitW + 1, a.suitY + 1, 5.8, 4.4, '#6aa9d6', INK, true, 1.6);
+    celOval(c, a.suitW - 1, a.suitY + 1, 5.8, 4.4, '#6aa9d6', INK, true, 1.6);
+    poly(c, [[-5, a.suitY + 1], [5, a.suitY + 1], [4, a.suitY + 8], [0, a.suitY + 10], [-4, a.suitY + 8]], '#7cf7ff', INK, 1.5);
+  } else if (gear.suit === 3) {
+    celBox(c, -a.suitW + 2, a.suitY - 1, (a.suitW - 2) * 2, 5.8, 2.5, '#e63946', INK, false, 1.6);
+    for (let sx = -a.suitW + 6; sx < a.suitW - 5; sx += 7) box(c, sx, a.suitY - 0.5, 2.8, 4.8, 1, '#fff8f0');
+    oval(c, 0, a.suitY + 2, 2.6, 2.6, '#52d67a', INK, 1.2);
+  } else if (gear.suit === 4) {
+    celBox(c, -a.suitW + 4, a.suitY - 1, (a.suitW - 4) * 2, 3.6, 1.8, '#8359eb', INK, false, 1.4);
+    star(c, 0, a.suitY + 1, 3.6, '#ffe56b', INK);
+  }
+
+  // 3. ГОЛОВНИЙ УБІР (hat)
+  if (gear.hat === 1) {
+    poly(c, [[-a.hatW - 1, a.hatY + 4], [-a.hatW + 2, a.hatY - 6], [a.hatW - 2, a.hatY - 6], [a.hatW + 1, a.hatY + 4]], celGrad(c, 0, a.hatY - 6, 0, a.hatY + 4, '#3fa88c'), INK, 1.8);
+    celBox(c, -8, a.hatY - 2, 6.5, 4.5, 2, '#ffe078', INK, false, 1.4);
+    celBox(c, 1.5, a.hatY - 2, 6.5, 4.5, 2, '#ffe078', INK, false, 1.4);
+  } else if (gear.hat === 2) {
+    poly(c, [[-a.hatW + 1, a.hatY + 3], [-a.hatW + 2, a.hatY - 7], [-3, a.hatY - 2], [0, a.hatY - 10], [3, a.hatY - 2], [a.hatW - 2, a.hatY - 7], [a.hatW - 1, a.hatY + 3]], celGrad(c, 0, a.hatY - 10, 0, a.hatY + 3, '#ffe259'), INK, 1.8);
+    oval(c, 0, a.hatY - 1, 2.5, 2.5, '#5cf7e8', INK, 1.2);
+  } else if (gear.hat === 3) {
+    poly(c, [[-a.hatW, a.hatY + 3], [-a.hatW + 3, a.hatY - 8], [a.hatW - 3, a.hatY - 8], [a.hatW, a.hatY + 3]], celGrad(c, 0, a.hatY - 8, 0, a.hatY + 3, '#e63946'), INK, 1.8);
+    box(c, -a.hatW + 4, a.hatY - 5, (a.hatW - 4) * 2, 3, 1.5, '#46c978');
+    celBox(c, -a.hatW - 1, a.hatY, (a.hatW + 1) * 2, 4.5, 2.2, '#f8fbff', INK, false, 1.5);
+    celOval(c, 0, a.hatY - 10, 4.4, 4.4, '#ffffff', INK, true, 1.6);
+  } else if (gear.hat === 4) {
+    const hover = Math.sin(now * 4) * 1.4;
+    c.save();
+    c.strokeStyle = '#ffe96b';
+    c.lineWidth = 3.2;
+    c.beginPath();
+    c.ellipse(0, a.hatY - 9 + hover, a.hatW, 3.8, 0, 0, Math.PI * 2);
+    c.stroke();
+    star(c, -a.hatW - 2, a.hatY - 9 + hover, 3, '#fffbe0');
+    star(c, a.hatW + 2, a.hatY - 9 + hover, 3, '#9efffa');
+    c.restore();
+  }
+}
+
 // СПРАЙТИ УСІХ 11 ГЕРОЇВ У ЄДИНОМУ 2.5D CEL-SHADED СТИЛІ BRAWL STARS
 function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
   c.save();
@@ -149,6 +246,7 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
   const jumpY = anim ? (anim.jumpY || 0) : 0;
   const squashX = anim && anim.squashX ? anim.squashX : 1;
   const squashY = anim && anim.squashY ? anim.squashY : 1;
+  const gear = anim && anim.gear ? anim.gear : null;
 
   // Плавне дихання на подіумі / живий біг
   const breathe = Math.sin(now * 3.4 + k);
@@ -160,6 +258,7 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
   const kick = recoil > 0 ? Math.min(1, recoil * 7) : 0;
   const gold = outfit === 1;
   const cosmic = outfit === 2;
+  const elite = outfit === 3;
 
   c.scale(flip ? -scale : scale, scale);
   const ink = INK;
@@ -173,8 +272,12 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
   c.scale(squashX, squashY);
   c.rotate(tilt);
 
-  // Зоряний образ: космічний ореол позаду голови
-  if (cosmic) {
+  // Ореол для скінів
+  if (elite) {
+    oval(c, 0, -10, 24, 22, 'rgba(110, 245, 255, 0.22)');
+    star(c, -22, -23, 4.2, '#ffe985');
+    star(c, 22, -23, 4.2, '#7efce8');
+  } else if (cosmic) {
     oval(c, 0, -11, 23, 21, 'rgba(182, 134, 255, 0.22)');
     star(c, -21, -24, 3.8, '#ffe985');
     star(c, 22, -21, 3.2, '#8ef7ff');
@@ -182,40 +285,48 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     oval(c, 0, -10, 21.5, 19.5, 'rgba(255, 218, 92, 0.16)');
   }
 
+  // Задній шар накидки/шарфа з гардеробу
+  if (gear && gear.suit) drawWearableSuitBack(c, k, gear.suit, stride, now);
+
   if (k === 0) {
-    // РИСЬ: бірюзова кібер-рись
-    const fur = gold ? '#f6c953' : cosmic ? '#8e7dff' : color;
-    const vest = gold ? '#8c4420' : cosmic ? '#3a256e' : '#1e4666';
-    const scarf = gold ? '#ff6448' : cosmic ? '#5bf2ff' : '#ff6c52';
+    // РИСЬ: бірюзова кібер-рись (Elite: Кібер-Ніндзя Рись)
+    const fur = elite ? '#323f5c' : gold ? '#f6c953' : cosmic ? '#8e7dff' : color;
+    const vest = elite ? '#1b2236' : gold ? '#8c4420' : cosmic ? '#3a256e' : '#1e4666';
+    const scarf = elite ? '#45f7e8' : gold ? '#ff6448' : cosmic ? '#5bf2ff' : '#ff6c52';
     celBox(c, -12, 9 + footL, 8.2, 10, 4, '#24344d', ink, false);
     celBox(c, 3.8, 9 + footR, 8.2, 10, 4, '#24344d', ink, false);
     oval(c, -8, 17 + footL, 4.2, 2.1, '#c7fff6'); oval(c, 8, 17 + footR, 4.2, 2.1, '#c7fff6');
     const scarfWave = Math.sin(now * 9 + phase) * 2.4;
     poly(c, [[-8, 1], [-30, 3 + scarfWave], [-23, 9 + scarfWave * 0.7], [-32, 14 + scarfWave], [-7, 10]], celGrad(c, -30, 1, -7, 14, scarf), ink);
     celOval(c, 0, 6, 15, 12.2, vest, ink);
-    oval(c, 0, 6.5, 9, 7.6, '#d8fff7');
+    oval(c, 0, 6.5, 9, 7.6, elite ? '#72f7ea' : '#d8fff7');
     poly(c, [[-19, -4], [-23, -8], [-17, -11], [17, -11], [23, -8], [19, -4], [14, 2], [-14, 2]], celGrad(c, 0, -11, 0, 2, fur), ink);
     poly(c, [[-16, -12], [-21, -30], [-6, -18]], celGrad(c, -21, -30, -6, -12, fur), ink);
     poly(c, [[16, -12], [21, -30], [6, -18]], celGrad(c, 21, -30, 6, -12, fur), ink);
     poly(c, [[-21, -30], [-23, -35], [-17, -32]], ink);
     poly(c, [[21, -30], [23, -35], [17, -32]], ink);
-    poly(c, [[-14, -15], [-16, -24], [-8, -17]], '#ffb4c4');
-    poly(c, [[14, -15], [16, -24], [8, -17]], '#ffb4c4');
+    poly(c, [[-14, -15], [-16, -24], [-8, -17]], elite ? '#45f7e8' : '#ffb4c4');
+    poly(c, [[14, -15], [16, -24], [8, -17]], elite ? '#45f7e8' : '#ffb4c4');
     celOval(c, 0, -10.5, 18.2, 15.2, fur, ink);
     oval(c, 0, -5, 12, 7.5, '#f8fbf0');
-    celOval(c, -7, -11, 4, 4.4, cosmic ? '#7cf7ff' : '#ffcf4b', ink, false, 1.8);
-    celOval(c, 7, -11, 4, 4.4, cosmic ? '#7cf7ff' : '#ffcf4b', ink, false, 1.8);
-    oval(c, -6.5, -11, 1.9, 3.1, ink);
-    oval(c, 7.5, -11, 1.9, 3.1, ink);
-    oval(c, -7.8, -12.6, 1.2, 1.2, '#fff'); oval(c, 6.2, -12.6, 1.2, 1.2, '#fff');
+    if (elite) {
+      celBox(c, -13, -15, 26, 7.5, 3.5, '#192536', '#45f7e8', false, 1.8);
+      box(c, -9, -12.5, 18, 2.6, 1.2, '#62fff5');
+    } else {
+      celOval(c, -7, -11, 4, 4.4, cosmic ? '#7cf7ff' : '#ffcf4b', ink, false, 1.8);
+      celOval(c, 7, -11, 4, 4.4, cosmic ? '#7cf7ff' : '#ffcf4b', ink, false, 1.8);
+      oval(c, -6.5, -11, 1.9, 3.1, ink);
+      oval(c, 7.5, -11, 1.9, 3.1, ink);
+      oval(c, -7.8, -12.6, 1.2, 1.2, '#fff'); oval(c, 6.2, -12.6, 1.2, 1.2, '#fff');
+    }
     poly(c, [[-2.8, -6.5], [2.8, -6.5], [0, -3.5]], '#294257');
     box(c, -1.6, -21.5, 3.2, 5.2, 1.5, '#1e6e75');
     if (kick > 0.1) star(c, 19, 2, 6, '#7afff0');
   } else if (k === 1) {
-    // БАСТІОН: золотий / зоряний лицар-мех
-    const armor = gold ? '#ffe066' : cosmic ? '#7d6cff' : color;
-    const pauldron = gold ? '#ff9f38' : cosmic ? '#4d3ca6' : '#d67e2c';
-    const visorGlow = gold ? '#fff699' : cosmic ? '#ff8ef5' : '#68fff2';
+    // БАСТІОН (Elite: Мега-Мех Бастіон)
+    const armor = elite ? '#e64d45' : gold ? '#ffe066' : cosmic ? '#7d6cff' : color;
+    const pauldron = elite ? '#ffd04f' : gold ? '#ff9f38' : cosmic ? '#4d3ca6' : '#d67e2c';
+    const visorGlow = elite ? '#7dfcff' : gold ? '#fff699' : cosmic ? '#ff8ef5' : '#68fff2';
     celBox(c, -13, 9 + footL, 9, 10, 4, '#2b3b52', ink, false);
     celBox(c, 4, 9 + footR, 9, 10, 4, '#2b3b52', ink, false);
     celBox(c, -25, -6 - stride * 1.2, 12, 18, 5, pauldron, ink);
@@ -228,16 +339,17 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     box(c, -11, -16, 22, 9, 4, ink);
     box(c, -8, -14, 6.8, 4.2, 1.5, visorGlow);
     box(c, 1.2, -14, 6.8, 4.2, 1.5, visorGlow);
-    poly(c, [[-5, -22], [0, -30], [5, -22]], gold ? '#fff080' : cosmic ? '#82f5ff' : '#ff6f47', ink);
+    poly(c, [[-5, -22], [0, -30], [5, -22]], elite ? '#7dfcff' : gold ? '#fff080' : cosmic ? '#82f5ff' : '#ff6f47', ink);
+    if (elite) { box(c, -1.5, -35, 3, 6, 1, '#ffe46b'); oval(c, 0, -36, 3, 3, '#7dfcff', ink, 1.4); }
     celBox(c, 15 - kick * 4, 0, 14, 8, 3, '#3b4e68', ink);
   } else if (k === 2) {
-    // КОМЕТА: зоряна чарівниця
-    const robe = gold ? '#d98c2b' : cosmic ? '#3a227a' : '#5e389c';
-    const hatCol = gold ? '#ffd15c' : cosmic ? '#7b5cff' : color;
+    // КОМЕТА (Elite: Аркана-Королева)
+    const robe = elite ? '#2653b8' : gold ? '#d98c2b' : cosmic ? '#3a227a' : '#5e389c';
+    const hatCol = elite ? '#ffcf5c' : gold ? '#ffd15c' : cosmic ? '#7b5cff' : color;
     celBox(c, -11, 9 + footL, 7, 10, 3.5, '#2b2447', ink, false);
     celBox(c, 4, 9 + footR, 7, 10, 3.5, '#2b2447', ink, false);
     poly(c, [[-17, 14], [-12, -3], [12, -3], [17, 14], [7, 12], [0, 15], [-7, 12]], celGrad(c, 0, -3, 0, 15, robe), ink);
-    poly(c, [[-6, -1], [0, 13], [6, -1]], gold ? '#ffe98a' : '#a575f5');
+    poly(c, [[-6, -1], [0, 13], [6, -1]], (gold || elite) ? '#ffe98a' : '#a575f5');
     celOval(c, 0, -8, 13.2, 11.8, '#ffe0c2', ink);
     poly(c, [[-13, -10], [-16, 2], [-10, 0]], '#e2b5ff', ink);
     poly(c, [[13, -10], [16, 2], [10, 0]], '#e2b5ff', ink);
@@ -248,11 +360,15 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     poly(c, [[-13, -14], [-2, -33], [14, -30], [7, -21], [12, -14]], celGrad(c, -13, -33, 12, -14, hatCol), ink);
     star(c, 14, -30, 5.5, '#ffe680');
     celBox(c, 16 + kick * 2, -12 - kick * 3, 3.8, 25, 1.5, '#8c5638', ink, false);
-    star(c, 17.8 + kick * 2, -14 - kick * 3, 8 + kick * 2, cosmic ? '#8af7ff' : '#ffdf6b', ink);
+    star(c, 17.8 + kick * 2, -14 - kick * 3, 8 + kick * 2, (cosmic || elite) ? '#8af7ff' : '#ffdf6b', ink);
   } else if (k === 3) {
-    // ВІХОЛА: полярна лисичка-лучниця
-    const cloak = gold ? '#d98a3b' : cosmic ? '#4d389e' : '#26689e';
-    const hood = gold ? '#ffd36e' : cosmic ? '#739bff' : '#4ebaf0';
+    // ВІХОЛА (Elite: Снігова Королева)
+    const cloak = elite ? '#4e9be6' : gold ? '#d98a3b' : cosmic ? '#4d389e' : '#26689e';
+    const hood = elite ? '#a6f4ff' : gold ? '#ffd36e' : cosmic ? '#739bff' : '#4ebaf0';
+    if (elite) {
+      poly(c, [[-12, -4], [-28, -16], [-24, 4]], '#cbfaff', ink, 1.6);
+      poly(c, [[12, -4], [28, -16], [24, 4]], '#cbfaff', ink, 1.6);
+    }
     celBox(c, -11, 9 + footL, 7, 10, 3.5, '#1d3b5c', ink, false);
     celBox(c, 4, 9 + footR, 7, 10, 3.5, '#1d3b5c', ink, false);
     poly(c, [[-17, 13], [-13, -4], [13, -4], [17, 13]], celGrad(c, 0, -4, 0, 13, cloak), ink);
@@ -267,13 +383,13 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     poly(c, [[-2, -5.5], [2, -5.5], [0, -3.5]], '#29587d');
     star(c, 19 + kick * 3, 1, 7.8 + kick * 2, '#bef4ff', '#1b4f78');
   } else if (k === 4) {
-    // ГРІМ: вікінг-громовержець
-    const cape = gold ? '#d98f2b' : cosmic ? '#4d2b7a' : '#8a2f3d';
-    const helm = gold ? '#f5c242' : cosmic ? '#6d62b8' : '#586f8c';
+    // ГРІМ (Elite: Тор-Берсерк)
+    const cape = elite ? '#d63345' : gold ? '#d98f2b' : cosmic ? '#4d2b7a' : '#8a2f3d';
+    const helm = elite ? '#f5d25b' : gold ? '#f5c242' : cosmic ? '#6d62b8' : '#586f8c';
     celBox(c, -13, 9 + footL, 9, 10, 4, '#243045', ink, false);
     celBox(c, 4, 9 + footR, 9, 10, 4, '#243045', ink, false);
     poly(c, [[-19, 13], [-15, -5], [15, -5], [19, 13]], celGrad(c, 0, -5, 0, 13, cape), ink);
-    celBox(c, -14, -3, 28, 16, 6, '#3b4f6b', ink);
+    celBox(c, -14, -3, 28, 16, 6, elite ? '#2a3c63' : '#3b4f6b', ink);
     celBox(c, -14, 6, 28, 4.5, 2, '#ffd059', ink, false);
     celOval(c, 0, -9, 14.2, 11.2, '#ffd4ad', ink);
     poly(c, [[-13, -6], [-15, 4], [-6, 9], [0, 6], [6, 9], [15, 4], [13, -6], [6, -3], [-6, -3]], celGrad(c, 0, -6, 0, 9, '#d95b38'), ink);
@@ -281,19 +397,23 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     poly(c, [[-10, -13], [-2, -11], [-2, -13]], '#8c311c');
     poly(c, [[10, -13], [2, -11], [2, -13]], '#8c311c');
     poly(c, [[-15, -12], [-12, -23], [0, -25], [12, -23], [15, -12]], celGrad(c, 0, -25, 0, -12, helm), ink);
-    poly(c, [[-13, -17], [-24, -27], [-17, -12]], '#ffe074', ink);
-    poly(c, [[13, -17], [24, -27], [17, -12]], '#ffe074', ink);
+    poly(c, [[-13, -17], [-24, -27], [-17, -12]], elite ? '#7efce8' : '#ffe074', ink);
+    poly(c, [[13, -17], [24, -27], [17, -12]], elite ? '#7efce8' : '#ffe074', ink);
     c.save();
     c.translate(18, 2);
     c.rotate(kick * 0.45 - stride * 0.15);
     box(c, -2, -7, 4, 18, 1.5, '#7a492e', ink);
-    celBox(c, -8, -16, 16, 10, 3, gold ? '#ffd452' : '#8fb2d4', ink);
+    celBox(c, -8, -16, 16, 10, 3, elite ? '#70efff' : gold ? '#ffd452' : '#8fb2d4', ink);
     star(c, 0, -11, 4.8, '#ffef8a');
     c.restore();
   } else if (k === 5) {
-    // ВЕРБА: лісова дріада-цілителька
-    const dress = gold ? '#bfa238' : cosmic ? '#4b3f94' : '#2d7a5e';
-    const crown = gold ? '#ffe066' : cosmic ? '#9c8fff' : color;
+    // ВЕРБА (Elite: Лісова Богиня)
+    const dress = elite ? '#2e9e6f' : gold ? '#bfa238' : cosmic ? '#4b3f94' : '#2d7a5e';
+    const crown = elite ? '#ffe66d' : gold ? '#ffe066' : cosmic ? '#9c8fff' : color;
+    if (elite) {
+      oval(c, -19, -4, 6, 8, '#a8ffcf', ink, 1.5);
+      oval(c, 19, -4, 6, 8, '#a8ffcf', ink, 1.5);
+    }
     celBox(c, -11, 9 + footL, 7, 10, 3.5, '#1e3c30', ink, false);
     celBox(c, 4, 9 + footR, 7, 10, 3.5, '#1e3c30', ink, false);
     poly(c, [[-17, 14], [-12, -3], [12, -3], [17, 14]], celGrad(c, 0, -3, 0, 14, dress), ink);
@@ -311,11 +431,11 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     celOval(c, 17.8, -12 - kick * 2, 6.2, 6.2, '#ff9ec4', ink);
     oval(c, 17.8, -12 - kick * 2, 2.8, 2.8, '#fff18f');
   } else if (k === 6) {
-    // ПАНДІ: майстер кунг-фу у смарагдовому кімоно, із золотим поясом, банданою та бамбуковим посохом
+    // ПАНДІ (Elite: Дракон-Майстер Панді)
     const dark = '#1d2b36', cream = '#fcf9ed';
-    const jade = gold ? '#d49a2a' : cosmic ? '#4d3a8f' : '#2b8a64';
-    const trim = gold ? '#ffe985' : cosmic ? '#9f8cff' : '#68d89b';
-    const band = gold ? '#ffae3d' : cosmic ? '#73f2ff' : '#35a674';
+    const jade = elite ? '#d63638' : gold ? '#d49a2a' : cosmic ? '#4d3a8f' : '#2b8a64';
+    const trim = (elite || gold) ? '#ffe985' : cosmic ? '#9f8cff' : '#68d89b';
+    const band = elite ? '#e63946' : gold ? '#ffae3d' : cosmic ? '#73f2ff' : '#35a674';
     celBox(c, -13, 8 + footL, 8.5, 11, 4, dark, ink, false);
     celBox(c, 4.5, 8 + footR, 8.5, 11, 4, dark, ink, false);
     oval(c, -8.8, 16.5 + footL, 3.2, 2, '#5a6e7d');
@@ -325,7 +445,7 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     poly(c, [[-8, -2], [0, 8], [-4, 12], [-13, 2]], trim);
     poly(c, [[8, -2], [0, 8], [4, 12], [13, 2]], trim);
     celBox(c, -16, 7, 32, 4.8, 2, '#f7c14d', ink, false);
-    oval(c, 0, 9.4, 4.2, 3.4, cosmic ? '#7df7ff' : '#47f0a6', ink, 1.8);
+    oval(c, 0, 9.4, 4.2, 3.4, elite ? '#ff6961' : cosmic ? '#7df7ff' : '#47f0a6', ink, 1.8);
     celOval(c, -16, 2 - stride * 1.5, 5.6, 6.6, dark, ink, false);
     celOval(c, 16, 2 + stride * 1.5, 5.6, 6.6, dark, ink, false);
     celOval(c, -15, -21, 7, 7, dark, ink, false);
@@ -348,44 +468,48 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     c.save();
     c.translate(18 + kick * 2.5, 0);
     c.rotate(kick * 0.35 - stride * 0.12);
-    celBox(c, -2.5, -20, 5, 34, 2.2, gold ? '#e8b648' : '#4ba865', ink, false);
-    box(c, -3, -11, 6, 2.5, 1, '#a8f29b');
-    box(c, -3, 0, 6, 2.5, 1, '#a8f29b');
-    poly(c, [[2, -18], [10, -23], [6, -15]], '#78e887', ink);
-    poly(c, [[-2, -20], [-9, -25], [-5, -17]], '#a8f29b', ink);
+    celBox(c, -2.5, -20, 5, 34, 2.2, (gold || elite) ? '#f0ba42' : '#4ba865', ink, false);
+    box(c, -3, -11, 6, 2.5, 1, elite ? '#ff7d6b' : '#a8f29b');
+    box(c, -3, 0, 6, 2.5, 1, elite ? '#ff7d6b' : '#a8f29b');
+    poly(c, [[2, -18], [10, -23], [6, -15]], elite ? '#ffe169' : '#78e887', ink);
+    poly(c, [[-2, -20], [-9, -25], [-5, -17]], elite ? '#ff9982' : '#a8f29b', ink);
     c.restore();
   } else if (k === 7) {
-    // КОТИК: чорно-білий котик із білою маскою та зеленими очима
+    // КОТИК: чорно-білий котик із білою маскою та зеленими очима (Elite: Кібер-Котик)
     const fur = '#1e2532', white = '#faf7f0', nose = '#f598aa';
-    const collarCol = gold ? '#ffd35e' : cosmic ? '#9f7aff' : '#ff72a6';
+    const collarCol = elite ? '#4ff7ff' : gold ? '#ffd35e' : cosmic ? '#9f7aff' : '#ff72a6';
     const tailWag = Math.sin(now * 7 + phase) * 2.5;
     poly(c, [[-12, 10], [-26, 6 + tailWag], [-30, -4 + tailWag], [-24, -7 + tailWag], [-20, 3 + tailWag * 0.5], [-10, 6]], fur, ink);
-    oval(c, -26, -5 + tailWag, 3.6, 3.6, white);
+    oval(c, -26, -5 + tailWag, 3.6, 3.6, elite ? '#6efffa' : white);
     celOval(c, 0, 7, 16, 13, fur, ink);
     oval(c, 1, 8, 10, 9, white);
     celBox(c, -13, 8 + footL, 7, 10, 3.5, fur, ink, false);
     celBox(c, 7, 8 + footR, 7, 10, 3.5, fur, ink, false);
     oval(c, -9.5, 16 + footL, 3.1, 2.1, white); oval(c, 10.5, 16 + footR, 3.1, 2.1, white);
-    // Святковий нашийник із дзвіночком/зіркою для скінів або акуратна стрічка
     if (outfit) {
       celBox(c, -12, 0.5, 24, 4.5, 2.2, collarCol, ink, false);
-      oval(c, 0, 5.5, 3.5, 3.5, '#ffe775', ink, 1.6);
+      oval(c, 0, 5.5, 3.5, 3.5, elite ? '#ff72c6' : '#ffe775', ink, 1.6);
     }
     poly(c, [[-17, -14], [-19, -32], [-5, -22]], fur, ink);
     poly(c, [[17, -14], [19, -32], [5, -22]], fur, ink);
-    poly(c, [[-15, -16], [-16, -27], [-7, -20]], white);
-    poly(c, [[15, -16], [16, -27], [7, -20]], white);
+    poly(c, [[-15, -16], [-16, -27], [-7, -20]], elite ? '#72f7ff' : white);
+    poly(c, [[15, -16], [16, -27], [7, -20]], elite ? '#72f7ff' : white);
     celOval(c, 0, -11, 20.2, 17.2, fur, ink);
     poly(c, [[0, -18], [-12, -3], [12, -3]], white);
     oval(c, 0, -5, 12, 8.5, white);
     oval(c, -8, -12, 4, 4.2, '#499e6d', ink, 1.5); oval(c, 8, -12, 4, 4.2, '#499e6d', ink, 1.5);
     oval(c, -8, -12, 2.3, 2.7, '#111722'); oval(c, 8, -12, 2.3, 2.7, '#111722');
     oval(c, -9.2, -13.2, 1.2, 1.2, '#ffffff'); oval(c, 6.8, -13.2, 1.2, 1.2, '#ffffff');
+    if (elite) {
+      box(c, -14, -15.5, 12, 7, 2.5, 'rgba(92, 247, 255, 0.42)', '#4ff7ff', 1.6);
+      box(c, 2, -15.5, 12, 7, 2.5, 'rgba(92, 247, 255, 0.42)', '#4ff7ff', 1.6);
+      box(c, -2, -13, 4, 2, 1, '#4ff7ff');
+    }
     poly(c, [[-3.2, -7], [3.2, -7], [0, -3.5]], nose);
     c.strokeStyle = '#d6778a'; c.lineWidth = 1.5;
     c.beginPath(); c.moveTo(0, -3.5); c.lineTo(-2.5, -1.5); c.moveTo(0, -3.5); c.lineTo(2.5, -1.5); c.stroke();
   } else if (k === 8) {
-    // КОАЛА: пухнаста сіра коала з великими круглими вушками, чорним носиком-ґудзиком і довгим хвостиком
+    // КОАЛА (Elite: Самурай-Коала)
     const grey = '#9aa0a6', lightGrey = '#c2c8ce', dark = '#1b2026';
     const tailSway = Math.sin(now * 5 + phase) * 2.5;
     poly(c, [[-6, 11], [-18, 16 + tailSway], [-25, 19 + tailSway], [-23, 22 + tailSway], [-14, 18 + tailSway], [-4, 13]], dark, ink);
@@ -394,7 +518,7 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     celOval(c, 0, 5, 16.5, 13.5, grey, ink);
     oval(c, 0, 6, 11.5, 9.5, lightGrey);
     if (outfit) {
-      poly(c, [[-12, -1], [12, -1], [9, 6], [-9, 6]], gold ? '#ffd35c' : '#85e8d4', ink);
+      poly(c, [[-12, -1], [12, -1], [9, 6], [-9, 6]], elite ? '#47b875' : gold ? '#ffd35c' : '#85e8d4', ink);
     }
     celOval(c, -16, 1 - stride * 1.6, 6.5, 4.5, grey, ink, false);
     celOval(c, 16 + kick * 2.5, 1 + stride * 1.6, 6.5, 4.5, grey, ink, false);
@@ -415,8 +539,11 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     c.moveTo(-7, -9); c.lineTo(-19, -11); c.moveTo(-7, -7); c.lineTo(-18, -5);
     c.moveTo(7, -9); c.lineTo(19, -11); c.moveTo(7, -7); c.lineTo(18, -5);
     c.stroke();
+    if (elite) {
+      poly(c, [[-22, -20], [0, -32], [22, -20], [10, -18], [-10, -18]], celGrad(c, 0, -32, 0, -18, '#e8be61'), ink, 2);
+    }
   } else if (k === 9) {
-    // ПІГВІ: пухнастий пінгвінчик із кремовим пузиком і дзьобиком
+    // ПІГВІ (Elite: Арктичний Капітан Пігві)
     const slate = '#3e3d42', cream = '#e7decb', lightCream = '#f7f1e3', beak = '#333136';
     celOval(c, -7.5, 15.5 + footL, 6.5, 4, beak, ink, false);
     celOval(c, 7.5, 15.5 + footR, 6.5, 4, beak, ink, false);
@@ -432,7 +559,7 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     oval(c, 0, 4, 12.2, 13.5, cream);
     oval(c, 0, 5, 8.5, 10, lightCream);
     if (outfit) {
-      celBox(c, -11, -3, 22, 4.5, 2.2, gold ? '#ffd35c' : '#6ce5ff', ink, false);
+      celBox(c, -11, -3, 22, 4.5, 2.2, elite ? '#ff5768' : gold ? '#ffd35c' : '#6ce5ff', ink, false);
     }
     celOval(c, 0, -13, 13.8, 12.2, slate, ink);
     oval(c, -5.2, -10.5, 5.5, 6.2, cream);
@@ -441,13 +568,21 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     poly(c, [[-5, -22], [5, -22], [0, -13]], slate);
     oval(c, -6, -13, 2.5, 2.7, '#10141a'); oval(c, 6, -13, 2.5, 2.7, '#10141a');
     oval(c, -6.7, -14, 1, 1, '#ffffff'); oval(c, 5.3, -14, 1, 1, '#ffffff');
+    if (elite) {
+      celBox(c, -10, -22, 8.5, 5.2, 2.2, '#7ef7ff', ink, true, 1.5);
+      celBox(c, 1.5, -22, 8.5, 5.2, 2.2, '#7ef7ff', ink, true, 1.5);
+    }
     poly(c, [[-4.8, -10.5], [4.8, -10.5], [0, -3.5]], beak, '#1b1a1f');
     oval(c, -1.2, -8.8, 1.3, 0.8, '#6f6d78');
   } else if (k === 10) {
-    // МИШКА: сіра мишка з м'ятними вушками, рожевим носиком, мереживним комірцем і м'ятною сукнею
+    // МИШКА (Elite: Зимова Фея Мишка)
     const fur = '#878380', lightFur = '#b2aeaa', nose = '#e5869b';
-    const mint = gold ? '#f4c85b' : cosmic ? '#8a7dff' : '#78cbb9';
-    const mintDark = gold ? '#c9942a' : cosmic ? '#5848bf' : '#56a897';
+    const mint = elite ? '#96f7ff' : gold ? '#f4c85b' : cosmic ? '#8a7dff' : '#78cbb9';
+    const mintDark = elite ? '#52b8db' : gold ? '#c9942a' : cosmic ? '#5848bf' : '#56a897';
+    if (elite) {
+      oval(c, -17, 1, 7, 9, 'rgba(180, 248, 255, 0.72)', '#6cc7e6', 1.5);
+      oval(c, 17, 1, 7, 9, 'rgba(180, 248, 255, 0.72)', '#6cc7e6', 1.5);
+    }
     const tailWag = Math.sin(now * 8 + phase) * 2.5;
     poly(c, [[-4, 10], [-14, 17 + tailWag], [-19, 14 + tailWag], [-12, 12 + tailWag], [-2, 8]], fur, ink);
     celBox(c, -9.5, 8 + footL, 5.5, 11, 2.8, fur, ink, false);
@@ -477,15 +612,27 @@ function sprite(c, k, x, y, scale = 1, outfit = 0, flip = false, anim = null) {
     oval(c, -1, -10.8, 1.2, 1.4, '#ffc4d2');
     c.strokeStyle = '#ece6da'; c.lineWidth = 1.2;
     c.beginPath(); c.moveTo(-6, -9); c.lineTo(-13, -7.5); c.moveTo(6, -9); c.lineTo(13, -7.5); c.stroke();
+    if (elite) {
+      box(c, 17, -11, 2.5, 16, 1, '#fff3b8', ink, 1.2);
+      star(c, 18.2, -13, 5.2, '#ffe975', ink);
+    }
   }
 
-  // Тематична корона / діадема для скінів (Золотий — золота корона, Зоряний — зоряна корона)
-  if (gold) {
-    poly(c, [[-7, -25.5], [-4, -32], [0, -28], [4, -32], [7, -25.5]], celGrad(c, 0, -32, 0, -25, '#ffe670'), ink, 1.8);
-    star(c, 0, -27.5, 2.6, '#fffbe0');
-  } else if (cosmic) {
-    poly(c, [[-8, -25.5], [-4.5, -33], [0, -28.5], [4.5, -33], [8, -25.5]], celGrad(c, 0, -33, 0, -25, '#a88cff'), ink, 1.8);
-    star(c, 0, -28, 3.2, '#8ef7ff');
+  // Речі з Гардеробу (поверх скіна, з прив'язкою до пропорцій конкретного героя!)
+  if (gear) drawWearableGearFront(c, k, gear, footL, footR, stride, now);
+
+  // Тематична корона / діадема для скінів (якщо не одягнений інший головний убір)
+  if (!(gear && gear.hat)) {
+    if (gold) {
+      poly(c, [[-7, -25.5], [-4, -32], [0, -28], [4, -32], [7, -25.5]], celGrad(c, 0, -32, 0, -25, '#ffe670'), ink, 1.8);
+      star(c, 0, -27.5, 2.6, '#fffbe0');
+    } else if (cosmic) {
+      poly(c, [[-8, -25.5], [-4.5, -33], [0, -28.5], [4.5, -33], [8, -25.5]], celGrad(c, 0, -33, 0, -25, '#a88cff'), ink, 1.8);
+      star(c, 0, -28, 3.2, '#8ef7ff');
+    } else if (elite && k !== 8) {
+      poly(c, [[-8.5, -25.5], [-5, -34], [0, -28.5], [5, -34], [8.5, -25.5]], celGrad(c, 0, -34, 0, -25, '#7dfcff'), ink, 1.8);
+      star(c, 0, -28.5, 3.6, '#ffe975');
+    }
   }
 
   // Спалах при отриманні шкоди

@@ -106,3 +106,105 @@ const roadMilestones = [
   { at: 1800, coins: 600 }, { at: 2400, coins: 750 }, { at: 3100, coins: 950 },
   { at: 4000, coins: 1250 }
 ];
+
+// АДВЕНТ-КАЛЕНДАР (1–25 ГРУДНЯ)
+const adventRewards = [
+  { day: 1, icon: '🪙', label: '+40 монет', coins: 40, tokens: 15, xp: 0 },
+  { day: 2, icon: '⚡', label: '+35 жетонів і 25 монет', coins: 25, tokens: 35, xp: 0 },
+  { day: 3, icon: '✨', label: '+25 XP герою', coins: 20, tokens: 10, xp: 25 },
+  { day: 4, icon: '🪙', label: '+60 монет', coins: 60, tokens: 0, xp: 10 },
+  { day: 5, icon: '⚡', label: '+50 жетонів скрині', coins: 15, tokens: 50, xp: 0 },
+  { day: 6, icon: '🧶', label: 'Шапка-помпон (Миколай!)', coins: 50, tokens: 20, xp: 15, gear: ['hat', 3], itemName: 'Зимова шапка-помпон' },
+  { day: 7, icon: '🪙', label: '+70 монет', coins: 70, tokens: 15, xp: 0 },
+  { day: 8, icon: '✨', label: '+35 XP та 30 монет', coins: 30, tokens: 15, xp: 35 },
+  { day: 9, icon: '⚡', label: '+60 жетонів скрині', coins: 25, tokens: 60, xp: 0 },
+  { day: 10, icon: '🪙', label: '+85 монет', coins: 85, tokens: 10, xp: 10 },
+  { day: 11, icon: '✨', label: '+45 XP герою', coins: 35, tokens: 15, xp: 45 },
+  { day: 12, icon: '⚡', label: '+75 жетонів скрині', coins: 30, tokens: 75, xp: 0 },
+  { day: 13, icon: '🥾', label: 'Снігові чобітки!', coins: 45, tokens: 25, xp: 15, gear: ['boots', 2], itemName: 'Снігові чобітки' },
+  { day: 14, icon: '🪙', label: '+95 монет', coins: 95, tokens: 20, xp: 0 },
+  { day: 15, icon: '✨', label: '+55 XP герою', coins: 40, tokens: 20, xp: 55 },
+  { day: 16, icon: '⚡', label: '+85 жетонів скрині', coins: 35, tokens: 85, xp: 0 },
+  { day: 17, icon: '🪙', label: '+110 монет', coins: 110, tokens: 20, xp: 15 },
+  { day: 18, icon: '✨', label: '+65 XP та 45 монет', coins: 45, tokens: 25, xp: 65 },
+  { day: 19, icon: '🧥', label: 'Зоряний плащ!', coins: 60, tokens: 30, xp: 25, gear: ['suit', 4], itemName: 'Зоряний плащ' },
+  { day: 20, icon: '🪙', label: '+130 монет', coins: 130, tokens: 25, xp: 0 },
+  { day: 21, icon: '⚡', label: '+100 жетонів (Скриня!)', coins: 40, tokens: 100, xp: 20 },
+  { day: 22, icon: '✨', label: '+80 XP герою', coins: 55, tokens: 30, xp: 80 },
+  { day: 23, icon: '🪙', label: '+160 монет', coins: 160, tokens: 35, xp: 20 },
+  { day: 24, icon: '👑', label: 'Корона Іскри!', coins: 100, tokens: 50, xp: 40, gear: ['hat', 2], itemName: 'Корона Іскри' },
+  { day: 25, icon: '🎄', label: 'Різдвяний суперприз!', coins: 250, tokens: 100, xp: 90, gear: ['suit', 3], itemName: 'Новорічний шарф' }
+];
+
+// ГАРДЕРОБ: 3 СЛОТИ РЕЧЕЙ ІЗ РЕАЛЬНИМИ БОНУСАМИ ТА ІНДИВІДУАЛЬНИМ РЕНДЕРОМ
+const gearCatalog = {
+  hat: [
+    { name: 'Без убору', icon: '—', desc: 'Звичайна зачіска або вушка', minLevel: 1, bonus: {} },
+    { name: 'Шолом розвідника', icon: '🪖', desc: '+1 ♥ здоров’я в бою', minLevel: 1, bonus: { hp: 1 } },
+    { name: 'Корона Іскри', icon: '👑', desc: '+10% швидкості атаки', minLevel: 4, adventDay: 24, bonus: { rateMult: 0.90 } },
+    { name: 'Шапка-помпон', icon: '🧶', desc: '+1 ♥ та −35% сповільнення', minLevel: 6, adventDay: 6, bonus: { hp: 1, slowResist: 0.35 } },
+    { name: 'Німб майстра', icon: '🌟', desc: '+12% атаки · −0,6 с Супер', minLevel: 10, bonus: { dmgPct: 0.12, cdReduce: 0.6 } }
+  ],
+  suit: [
+    { name: 'Без накидки', icon: '—', desc: 'Стандартний костюм бійця', minLevel: 1, bonus: {} },
+    { name: 'Шарф сміливця', icon: '🧣', desc: '+8% сили атаки', minLevel: 2, bonus: { dmgPct: 0.08 } },
+    { name: 'Панцир титана', icon: '🛡️', desc: '+2 ♥ макс. здоров’я', minLevel: 5, bonus: { hp: 2 } },
+    { name: 'Новорічний шарф', icon: '🎄', desc: '+1 ♥ · +25% регенерації', minLevel: 8, adventDay: 25, bonus: { hp: 1, regenMult: 1.25 } },
+    { name: 'Зоряний плащ', icon: '🧥', desc: '+12% атаки та +1 ♥', minLevel: 12, adventDay: 19, bonus: { dmgPct: 0.12, hp: 1 } }
+  ],
+  boots: [
+    { name: 'Звичайні лапки', icon: '—', desc: 'Базова швидкість руху', minLevel: 1, bonus: {} },
+    { name: 'Кеди вітру', icon: '👟', desc: '+18 швидкості руху', minLevel: 3, bonus: { speed: 18 } },
+    { name: 'Снігові чобітки', icon: '🥾', desc: '+14 швидкості · +12% перезарядки', minLevel: 7, adventDay: 13, bonus: { speed: 14, ammoMult: 1.12 } },
+    { name: 'Ракетні сапоги', icon: '🚀', desc: '+25 швидкості · −0,5 с Супер', minLevel: 11, bonus: { speed: 25, cdReduce: 0.5 } }
+  ]
+};
+
+// УНІКАЛЬНІ СКІНИ КОЖНОГО ГЕРОЯ, ЩО ВІДКРИВАЮТЬСЯ ЗА РІВНЯМИ (1, 3, 6, 9)
+// 4-й (рівень 9) — ексклюзивний тематичний скін із додатковим пасивним бонусом!
+const heroSkins = [
+  { names: ['Базова Рись', 'Золота Рись', 'Зоряна Рись', 'Кібер-Ніндзя Рись'], eliteLabel: '+15 ⚡ швидкості', eliteBonus: { speed: 15 } },
+  { names: ['Базовий Бастіон', 'Імператор Бастіон', 'Зоряний Бастіон', 'Мега-Мех Бастіон'], eliteLabel: '+2 ♥ здоров’я', eliteBonus: { hp: 2 } },
+  { names: ['Базова Комета', 'Сонячна Комета', 'Галактична Комета', 'Аркана-Королева'], eliteLabel: '+12% сили атаки', eliteBonus: { dmgPct: 0.12 } },
+  { names: ['Базова Віхола', 'Золота Віхола', 'Астральна Віхола', 'Снігова Королева'], eliteLabel: '+10% швидкості атаки', eliteBonus: { rateMult: 0.90 } },
+  { names: ['Базовий Грім', 'Золотий Грім', 'Космічний Грім', 'Тор-Берсерк'], eliteLabel: '+2 ♥ здоров’я', eliteBonus: { hp: 2 } },
+  { names: ['Базова Верба', 'Осіння Верба', 'Зоряна Верба', 'Лісова Богиня'], eliteLabel: '+1 ♥ · +25% реген.', eliteBonus: { hp: 1, regenMult: 1.25 } },
+  { names: ['Майстер Панді', 'Золотий Майстер', 'Астральний Панді', 'Дракон-Майстер'], eliteLabel: '+1 ♥ та +10% атаки', eliteBonus: { hp: 1, dmgPct: 0.10 } },
+  { names: ['Пухнастий Котик', 'Котик-Аристократ', 'Зоряний Котик', 'Кібер-Котик'], eliteLabel: '+15 ⚡ швидкості', eliteBonus: { speed: 15 } },
+  { names: ['Затишна Коала', 'Золота Коала', 'Небесна Коала', 'Самурай-Коала'], eliteLabel: '+2 ♥ здоров’я', eliteBonus: { hp: 2 } },
+  { names: ['Малюк Пігві', 'Королівський Пігві', 'Космічний Пігві', 'Арктичний Капітан'], eliteLabel: '+12 ⚡ та +1 ♥', eliteBonus: { speed: 12, hp: 1 } },
+  { names: ['М’ятна Мишка', 'Принцеса Мишка', 'Зоряна Мишка', 'Зимова Фея Мишка'], eliteLabel: '+12% атаки · +12 ⚡', eliteBonus: { dmgPct: 0.12, speed: 12 } }
+];
+
+const skinLevelGates = [1, 3, 6, 9];
+
+function isGearUnlocked(slot, idx, level, adventClaimed = []) {
+  const item = gearCatalog[slot]?.[idx];
+  if (!item) return false;
+  if (idx === 0) return true;
+  if (level >= item.minLevel) return true;
+  if (item.adventDay && Array.isArray(adventClaimed) && adventClaimed.includes(item.adventDay)) return true;
+  return false;
+}
+
+function computeHeroBonuses(kind, r, trainingLevel = 0) {
+  const out = { hp: trainingLevel || 0, speed: 0, dmgPct: 0, rateMult: 1, cdReduce: 0, slowResist: 0, regenMult: 1, ammoMult: 1 };
+  if (!r) return out;
+  const parts = [];
+  for (const slot of ['hat', 'suit', 'boots']) {
+    const item = gearCatalog[slot]?.[r[slot] || 0];
+    if (item?.bonus) parts.push(item.bonus);
+  }
+  if ((r.wear || 0) >= 3 && heroSkins[kind]?.eliteBonus) parts.push(heroSkins[kind].eliteBonus);
+  for (const b of parts) {
+    if (b.hp) out.hp += b.hp;
+    if (b.speed) out.speed += b.speed;
+    if (b.dmgPct) out.dmgPct += b.dmgPct;
+    if (b.rateMult) out.rateMult *= b.rateMult;
+    if (b.cdReduce) out.cdReduce += b.cdReduce;
+    if (b.slowResist) out.slowResist = Math.min(0.8, out.slowResist + b.slowResist);
+    if (b.regenMult) out.regenMult *= b.regenMult;
+    if (b.ammoMult) out.ammoMult *= b.ammoMult;
+  }
+  return out;
+}
